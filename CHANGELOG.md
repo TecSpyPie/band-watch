@@ -1,5 +1,12 @@
 # What's new
 
+## Next (not released)
+- **ATS Mini memory slots:** under the ATS Mini panel's buttons, **Memory slots** shows the radio's 99 memory slots
+  (name, frequency, mode, band). Click **Tune** to go to one; **Save what I'm on** puts the frequency you're on in the
+  next free slot, with a name if you like; **Change** and **Clear** edit a slot. Everything is saved in the radio
+  itself. **Save backup file** keeps a copy, and **Load backup file** puts it back (handy after a firmware update).
+  Names need ATS Mini firmware 2.42 or later; older firmware keeps the slots without names.
+
 ## 1.45.1 (28 Nov 2026)
 - **Glossy 3D buttons in the Glass look.** In Settings > Look > **Glass and depth**, buttons are now shiny 3D keys: a wet shine across the top half with a faint glow along the bottom, and a solid edge underneath. They lift a little under the mouse and sink into the edge when pressed, and switched-on buttons (chips, Listen, **3D view** and others) glow in your accent colour. It looks best with Colours on Dark. It's drawn with simple shading, no extra blur, so it stays light on the computer. With "reduce transparency" or "more contrast" turned on in Windows, or with High contrast or Night, it stays plain. Classic and the other looks are unchanged.
 
