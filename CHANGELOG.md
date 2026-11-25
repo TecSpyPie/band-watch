@@ -6,6 +6,13 @@
   next free slot, with a name if you like; **Change** and **Clear** edit a slot. Everything is saved in the radio
   itself. **Save backup file** keeps a copy, and **Load backup file** puts it back (handy after a firmware update).
   Names need ATS Mini firmware 2.42 or later; older firmware keeps the slots without names.
+- **ATS Mini band scan:** under the ATS Mini panel's buttons, **Band scan** steps the radio across a range (pick a
+  ready-made one such as 31 m broadcast, medium wave, 40 m amateur or FM, or type your own from, to and step) and draws
+  a graph of how strong each frequency is, with the noise level and each signal marked. The signals are listed
+  strongest first: click **Tune**, or click the graph, to go there. **Go back when done** returns the radio to where it
+  was, **Stop** keeps what was read so far, and **Save as CSV file** keeps the readings for a spreadsheet. It uses only
+  the radio's tuning command and its own signal readings (about half a second a step, or a second with **Careful**);
+  memory slots and the live screen wait while it scans, and tuning the radio from elsewhere stops it. Receive only.
 
 ## 1.45.1 (28 Nov 2026)
 - **Glossy 3D buttons in the Glass look.** In Settings > Look > **Glass and depth**, buttons are now shiny 3D keys: a wet shine across the top half with a faint glow along the bottom, and a solid edge underneath. They lift a little under the mouse and sink into the edge when pressed, and switched-on buttons (chips, Listen, **3D view** and others) glow in your accent colour. It looks best with Colours on Dark. It's drawn with simple shading, no extra blur, so it stays light on the computer. With "reduce transparency" or "more contrast" turned on in Windows, or with High contrast or Night, it stays plain. Classic and the other looks are unchanged.
