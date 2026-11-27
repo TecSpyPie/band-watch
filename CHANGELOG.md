@@ -13,6 +13,15 @@
   was, **Stop** keeps what was read so far, and **Save as CSV file** keeps the readings for a spreadsheet. It uses only
   the radio's tuning command and its own signal readings (about half a second a step, or a second with **Careful**);
   memory slots and the live screen wait while it scans, and tuning the radio from elsewhere stops it. Receive only.
+- **Check now for updates:** Settings > Updates has a **Check now** button that asks GitHub straight away instead of
+  using the answer from the last hour, and the Updates line now says when it last looked ("Last checked 5 minutes
+  ago"). If GitHub can't be reached it says so and keeps the last answer. To be fair to GitHub, it asks at most once
+  every 2 minutes. `GET /api/update?fresh=1` (in both the Node and the Windows server), and `/api/update` now answers
+  with `checked` and `stale` too.
+- **Space weather forecast: no more error when NOAA's Kp file is empty.** It now says "NOAA's Kp forecast is empty or
+  out of date just now" and tries again later.
+- **Tests:** browser tests no longer reach the real NOAA forecast files or the real contest calendar (pretend ones
+  instead), which removes about 50 failures in cloud test sessions.
 
 ## 1.45.1 (28 Nov 2026)
 - **Glossy 3D buttons in the Glass look.** In Settings > Look > **Glass and depth**, buttons are now shiny 3D keys: a wet shine across the top half with a faint glow along the bottom, and a solid edge underneath. They lift a little under the mouse and sink into the edge when pressed, and switched-on buttons (chips, Listen, **3D view** and others) glow in your accent colour. It looks best with Colours on Dark. It's drawn with simple shading, no extra blur, so it stays light on the computer. With "reduce transparency" or "more contrast" turned on in Windows, or with High contrast or Night, it stays plain. Classic and the other looks are unchanged.
