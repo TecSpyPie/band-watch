@@ -26,7 +26,7 @@ function atsScanMsg(text) {
   if ($("atsScanMsg")) $("atsScanMsg").textContent = text;
 }
 
-/** The radio's mode as Band Watch's listen mode name ("wfm", "lsb", ...). */
+/** The radio's mode as HamShack's listen mode name ("wfm", "lsb", ...). */
 const atsScanListen = (mode) => AtsScan.LISTEN[mode] || "am";
 
 function atsScanStart() {
@@ -141,7 +141,7 @@ function atsScanRows() {
     b.type = "button";
     b.className = "tune";
     b.dataset.act = "tune";
-    b.title = "Tune the radio and Band Watch here";
+    b.title = "Tune the radio and HamShack here";
     b.textContent = "Tune";
     td.append(b);
     tr.append(td);

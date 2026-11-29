@@ -2907,7 +2907,7 @@ test("updates: Settings says when a newer HamShack is out, with a download link 
 test("updates: Check now asks GitHub again and says when it last looked", { skip }, async (t) => {
   const { page, errors } = await openPage(t);
   await page.click("#optBtn");
-  await page.waitForFunction(() => /Band Watch 99\.1\.0 is available/.test(document.getElementById("abUpdate").textContent));
+  await page.waitForFunction(() => /HamShack 99\.1\.0 is available/.test(document.getElementById("abUpdate").textContent));
   assert.match(await page.textContent("#abUpdate"), /Last checked just now\./);
   assert.equal(await page.isVisible("#updCheckNow"), true);
   assert.equal(await page.textContent("#updCheckNow"), "Check now");
@@ -2917,7 +2917,7 @@ test("updates: Check now asks GitHub again and says when it last looked", { skip
   const asked = page.waitForRequest((r) => r.url().endsWith("/api/update?fresh=1"));
   await page.click("#updCheckNow");
   await asked;
-  await page.waitForFunction(() => /Band Watch 99\.2\.0 is available/.test(document.getElementById("abUpdate").textContent));
+  await page.waitForFunction(() => /HamShack 99\.2\.0 is available/.test(document.getElementById("abUpdate").textContent));
   assert.equal(await page.textContent("#updCheckNow"), "Check now");
   assert.equal(await page.isDisabled("#updCheckNow"), false);
   // GitHub can't be reached: a plain message, and the button stays for another try.
@@ -3201,7 +3201,7 @@ test("ATS Mini memory slots: reads them, tunes to one, saves, changes and clears
   const rows = await page.$$eval("#atsMemRows tr", (trs) => trs.map((tr) => Array.from(tr.cells).slice(0, 5).map((c) => c.textContent)));
   assert.deepEqual(rows, [["01", "Radio One", "107.9 MHz", "FM", "VHF"], ["05", "", "9,650 kHz", "AM", "31M"]]);
   if (process.env.ATS_SHOT) await (await page.$("#atsMemBox")).screenshot({ path: process.env.ATS_SHOT.replace(".png", "-memory.png") });
-  // Tune: the radio goes to the ALL band in AM at 9650 kHz, and Band Watch follows
+  // Tune: the radio goes to the ALL band in AM at 9650 kHz, and HamShack follows
   await page.click('#atsMemRows tr[data-slot="5"] [data-act="tune"]');
   await page.waitForFunction(() => window.__radio.hz === 9650000 && window.__radio.mode === "AM" && listen.kHz === 9650, null, { timeout: 10000 });
   // Save what I'm on: the first free slot (2), with a name
@@ -3266,7 +3266,7 @@ test("ATS Mini memory slots: firmware before 2.42 gets no names, and the radio's
   await page.click("#atsMemSave");
   await page.waitForFunction(() => window.__radio.mem[3] && window.__radio.mem[3].band === "40M", null, { timeout: 15000 });
   assert.ok(await page.evaluate(() => window.__radio.sent.includes("#03,40M,7150000,LSB")), "sent without a name");
-  // The radio says no (a band it doesn't have): Band Watch shows what it said
+  // The radio says no (a band it doesn't have): HamShack shows what it said
   await page.evaluate(() => atsMemSend("#04,6M,50313000,USB\r\n", "slot 4"));
   await page.waitForFunction(() => /said no to 1: slot 4: No such band/.test(document.getElementById("atsMemMsg").textContent), null, { timeout: 15000 });
   assert.deepEqual(errors, []);
@@ -3327,7 +3327,7 @@ test("ATS Mini band scan: steps the radio across 31 m, finds the stations, tunes
   const sent = await page.evaluate(() => window.__radio.sent.filter((c) => c[0] !== "F" && c[0] !== "#"));
   assert.deepEqual([...new Set(sent)].filter((c) => !["t", "B", "b", "M", "m", "c", "C"].includes(c)), [], "nothing but tuning");
   if (process.env.ATS_SHOT) await (await page.$("#atsScanBox")).screenshot({ path: process.env.ATS_SHOT.replace(".png", "-scan.png") });
-  // Tune on the strongest: the radio and Band Watch go there
+  // Tune on the strongest: the radio and HamShack go there
   await new Promise((r) => setTimeout(r, 1600));
   await page.click('#atsScanRows tr[data-hz="9650000"] [data-act="tune"]');
   await page.waitForFunction(() => window.__radio.hz === 9650000 && listen.kHz === 9650, null, { timeout: 15000 });
@@ -3493,6 +3493,32 @@ test("space weather forecast comes from the HamShack server, not from NOAA in ea
   await page.evaluate(() => location.reload());
   await page.waitForFunction(() => /Highest Kp expected/.test((document.getElementById("bwxFcBody") || {}).textContent || ""));
   assert.deepEqual(noaa, [], "the page never asks NOAA itself");
+  assert.deepEqual(errors.filter((e) => !/api\/contests|celestrak|ERR_TUNNEL|ERR_NAME|status of 502/.test(e)), []);
+});
+
+test("band outlook: the next 12 hours from the Sun, the solar flux and the Kp forecast, with the live spots to compare", { skip }, async (t) => {
+  const { page, errors } = await openPage(t);
+  await page.waitForFunction(() => /Best band this hour/.test((document.getElementById("pfcBody") || {}).textContent || "") && /113/.test(document.getElementById("pfcBody").textContent));
+  assert.match(await page.textContent("#secOutlook h2"), /Band outlook: next 12 hours/);
+  // 12 hours along the top, after "Band" and "Spots now"; a row per band (160 m to 6 m) and the MUF row
+  assert.equal(await page.$$eval("#pfcBody thead th", (th) => th.length), 14);
+  assert.match(await page.textContent("#pfcBody thead"), /Spots now/);
+  assert.equal(await page.$$eval("#pfcBody tbody tr", (tr) => tr.length), 12);
+  assert.equal(await page.$$eval("#pfcBody td.pfc-c", (td) => td.length), 11 * 13);
+  // The first hour is the UTC hour we're in, and NOAA's Kp 5.33 shows in the hours it covers
+  const heads = await page.$$eval("#pfcBody th.pfc-h", (th) => th.map((x) => [x.textContent, x.title]));
+  assert.equal(heads[0][0], String(new Date().getUTCHours()).padStart(2, "0"));
+  assert.ok(heads.some(([, title]) => /Kp 5\.3/.test(title)), heads.map((h) => h[1]).join(" | "));
+  // Every square says why, in words
+  const why = await page.$$eval("#pfcBody td.pfc-c:not(.pfc-live)", (td) => td.map((x) => x.title));
+  assert.ok(why.every((w) => / m at \d\d:00 UTC: (Open|Marginal|Closed), /.test(w)), why.slice(0, 3).join(" | "));
+  // The live spots column says the same as the band list
+  const live20 = await page.getAttribute("#pfcBody tbody tr:nth-child(6) td.pfc-live", "title");
+  assert.match(live20, /^20 m now, from the spots: (Open|Marginal|Closed|no data)$/);
+  // A phone: the chart scrolls inside its panel, never the whole page
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.waitForTimeout(200);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "the page doesn't scroll sideways");
   assert.deepEqual(errors.filter((e) => !/api\/contests|celestrak|ERR_TUNNEL|ERR_NAME|status of 502/.test(e)), []);
 });
 

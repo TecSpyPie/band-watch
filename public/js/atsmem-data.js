@@ -1,5 +1,5 @@
-/* Band Watch by M3vrv: the ATS Mini's memory slots, as its firmware sends and takes them over USB
- * (github.com/esp32-si4732/ats-mini, MIT; see docs/source/remote.md). Written for Band Watch, not copied.
+/* HamShack by M0GLP & M3VRV: the ATS Mini's memory slots, as its firmware sends and takes them over USB
+ * (github.com/esp32-si4732/ats-mini, MIT; see docs/source/remote.md). Written for HamShack, not copied.
  *   "$" lists the slots that hold something, one line each: #01,VHF,107900000,FM  (firmware 2.42 and later add
  *       ",Name" when the slot has a name of up to 9 letters)
  *   "#01,VHF,107900000,FM\r\n" sets slot 1 (band name, frequency in Hz, mode); a frequency of 0 clears it.
@@ -22,7 +22,7 @@
     ["40M", 7000, 7300], ["30M", 10000, 10200], ["20M", 14000, 14400], ["17M", 18000, 18200], ["15M", 21000, 21500],
     ["12M", 24800, 25000], ["10M", 28000, 29700], ["CB", 25000, 28000],
   ];
-  // Band Watch's listen modes for each of the radio's modes
+  // HamShack's listen modes for each of the radio's modes
   const LISTEN = { FM: "wfm", LSB: "lsb", USB: "usb", AM: "am" };
 
   /** One line of "$": { slot, band, hz, mode, name }, or null if it isn't a memory line. */

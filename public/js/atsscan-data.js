@@ -1,7 +1,7 @@
-/* Band Watch by M3vrv: the ATS Mini band scan, the parts that don't need the radio (planned steps, finding the
- * signals, the file). The ATS Mini has no scan command of its own over USB, so Band Watch steps it with its
+/* HamShack by M0GLP & M3VRV: the ATS Mini band scan, the parts that don't need the radio (planned steps, finding the
+ * signals, the file). The ATS Mini has no scan command of its own over USB, so HamShack steps it with its
  * "F<Hz>" command (tune only) and reads the signal level from the status line the radio sends every half second
- * (github.com/esp32-si4732/ats-mini, MIT, docs/source/remote.md). Written for Band Watch, not copied.
+ * (github.com/esp32-si4732/ats-mini, MIT, docs/source/remote.md). Written for HamShack, not copied.
  * Works in the browser and in Node (tests). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -71,13 +71,13 @@
     const first = Math.ceil((fromKHz * 1000) / g) * g;
     const last = Math.floor((toKHz * 1000) / g) * g;
     const n = Math.floor((last - first) / step) + 1;
-    if (n > MAX_STEPS) { out.error = `That's ${n.toLocaleString("en-GB")} steps; Band Watch scans ${MAX_STEPS} at most. Pick a bigger step or a smaller range.`; return out; }
+    if (n > MAX_STEPS) { out.error = `That's ${n.toLocaleString("en-GB")} steps; HamShack scans ${MAX_STEPS} at most. Pick a bigger step or a smaller range.`; return out; }
     if (n < 2) { out.error = "That range is smaller than one step."; return out; }
     for (let i = 0; i < n; i++) out.points.push(first + i * step);
     return out;
   }
 
-  /** Is the radio's status line on the step Band Watch asked for? */
+  /** Is the radio's status line on the step HamShack asked for? */
   function matches(targetHz, lineHz, mode) {
     return Math.abs(targetHz - lineHz) <= grid(mode) / 2 + (mode === "LSB" || mode === "USB" ? 40 : 0);
   }

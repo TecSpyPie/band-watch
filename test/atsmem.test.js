@@ -70,7 +70,7 @@ test("backup files: the radio's own lines, read back the same", () => {
   ];
   const text = M.backupText(list);
   assert.strictEqual(text, "#01,VHF,107900000,FM\r\n#12,20M,14230000,USB,SSTV\r\n");
-  assert.deepStrictEqual(M.parseBackup(`Band Watch\n${text}\n#03,31M,0,AM\nnonsense`), [list[1], list[0]]);
+  assert.deepStrictEqual(M.parseBackup(`HamShack\n${text}\n#03,31M,0,AM\nnonsense`), [list[1], list[0]]);
   assert.strictEqual(M.backupText([]), "");
   assert.strictEqual(M.firstFree(list), 2);
   assert.strictEqual(M.firstFree(Array.from({ length: 99 }, (_, i) => ({ slot: i + 1 }))), 0);
