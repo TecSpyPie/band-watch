@@ -1,4 +1,4 @@
-/* HamShack extras, round 1: shack screen, space weather forecast with aurora alert, Morse trainer.
+/* HamShack extras, round 1: shack screen, space weather forecast with aurora alert, band outlook, Morse trainer.
  * Plain JavaScript, loaded after app.js. Reads the page's shared state (app, BANDS, bandName, status) but
  * never changes it, and never touches the radio or the server. */
 (function () {
@@ -63,6 +63,21 @@
 .bwx-answer{font:600 1.25rem/1.2 ui-monospace,Menlo,monospace!important;text-transform:uppercase;width:min(260px,100%)}
 .bwx-result{font-weight:600;min-height:1.5em}
 .bwx-result.ok{color:var(--cool)}.bwx-result.bad{color:var(--warm)}
+.pfc-wrap{overflow-x:auto;margin:6px 0;position:relative}
+.pfc-table{border-collapse:separate;border-spacing:2px;font-size:.8rem;font-variant-numeric:tabular-nums}
+.pfc-table th{font-weight:600;color:var(--muted);padding:2px 4px;text-align:center;white-space:nowrap}
+.pfc-table tbody th{text-align:right;color:var(--text)}
+.pfc-table th.pfc-night{opacity:.65}.pfc-table th.pfc-grey{color:var(--warm)}
+.pfc-c{width:22px;min-width:22px;height:18px;border-radius:4px;border:1px solid var(--line);background:transparent}
+.pfc-c.pfc-open{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),var(--cool);border-color:transparent;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.pfc-c.pfc-marg{background:repeating-linear-gradient(135deg,var(--warm) 0 3px,transparent 3px 6px);border-color:var(--warm)}
+.pfc-c.pfc-none{background:transparent;border-style:dashed}
+.pfc-c.pfc-live{outline:1px solid var(--text);outline-offset:1px}
+.pfc-muf td{color:var(--muted);text-align:center;font-size:.72rem}
+.pfc-key{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pfc-key span{display:inline-flex;gap:5px;align-items:center}
+.pfc-key i{display:inline-block;width:16px;height:12px}
+.bwx-panel ul.pfc-next{margin:6px 0;padding-left:20px}
 .bwx-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:9100;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:calc(100% - 32px);font-weight:500}
 .bwx-toast[hidden]{display:none}
 `;
@@ -165,7 +180,7 @@
       const d = await r.json();
       fc.rows = parseKp(d.kp); fc.text = String(d.text || ""); fc.err = false; fc.at = Date.now();
     } catch { fc.err = true; }
-    renderForecast(); checkAurora();
+    renderForecast(); checkAurora(); renderOutlook();
   }
   function homeLat() { const a = A(); return a && a.home ? a.home.lat : 53.5; }
   function renderForecast() {
@@ -175,7 +190,7 @@
     const now = Date.now();
     const rows = fc.rows.filter((r) => r.t > now - 24 * 3600e3).slice(0, 40);
     // NOAA sometimes sends an empty or out-of-date file: say so rather than draw nothing (or fail).
-    if (!rows.length) { box.append(mk("p", { class: "bwx-note", text: "NOAA's Kp forecast is empty or out of date just now. Band Watch will try again in 30 minutes." })); return; }
+    if (!rows.length) { box.append(mk("p", { class: "bwx-note", text: "NOAA's Kp forecast is empty or out of date just now. HamShack will try again in 30 minutes." })); return; }
     const future = rows.filter((r) => r.t + 3 * 3600e3 > now);
     const peak = future.reduce((m, r) => (r.kp > m.kp ? r : m), { kp: -1 });
     const need = kpForLat(homeLat());
@@ -225,6 +240,45 @@
       mk("div", { id: "bwxFcBody" }),
       mk("div", { class: "bwx-ctl" }, mk("label", {}, on, " Aurora alert when Kp reaches "), kp, sug),
       mk("p", { class: "bwx-note", text: "Alerts show on this page and, if you allow it, as a notification while HamShack is open in a tab or installed app." }));
+  }
+
+  /* ============================== 2b. band outlook, next 12 hours ============================== */
+  // Worked out on this device by propfc.js from the Sun over your locator, today's solar flux (from /api/solar,
+  // which the page already fetches) and the Kp forecast above. No extra requests.
+  let outlookKey = "";
+  function outlookPanel() {
+    const sw = (cls, text) => mk("span", {}, mk("i", { class: `pfc-c ${cls}`, "aria-hidden": "true" }), text);
+    return panel("secOutlook", "Band outlook: next 12 hours",
+      mk("p", { class: "bwx-note", text: "Which bands should be open from your locator, hour by hour. HamShack works it out from where the Sun is, today's solar flux and NOAA's Kp forecast. It's a rough guide, not a promise." }),
+      mk("div", { id: "pfcBody" }),
+      mk("p", { class: "bwx-note pfc-key" }, sw("pfc-open", "Open"), sw("pfc-marg", "Marginal"), sw("pfc-shut", "Closed"),
+        mk("span", { text: "Hours are UTC. Rest on (or tap) a square to see why." })),
+      mk("p", { class: "bwx-note", text: "It can't see sporadic E, aurora or a busy contest, so 10 m and 6 m can open when it says Closed, especially in summer. \"Spots now\" is what the live spots say at this moment, to compare. MUF is the highest usable frequency for a long hop (about 3000 km), in MHz." }));
+  }
+  function renderOutlook(force) {
+    const box = byId("pfcBody"); const a = A();
+    if (!box || !a || !window.PropFc) return;
+    const sfi = a.solar ? Number(a.solar.sfi) : NaN, kpNow = a.solar ? Number(a.solar.kp) : NaN;
+    const now = Date.now();
+    const live = {};
+    if (a.spots && Array.isArray(a.bands)) for (const x of a.bands) live[x.b] = statusOf(x);
+    const key = [Math.floor(now / 36e5), sfi, kpNow, a.home.lat.toFixed(2), a.home.lon.toFixed(2), fc.at, JSON.stringify(live)].join("|");
+    if (!force && key === outlookKey) return; // nothing changed: leave the chart alone (keeps a tooltip open)
+    outlookKey = key;
+    const out = PropFc.outlook({ lat: a.home.lat, lon: a.home.lon, sfi, kpNow, kpRows: fc.rows || [], now, hours: 12 });
+    const first = out.hours[0], best = PropFc.bestBand(first), later = PropFc.changes(out, 4);
+    const facts = mk("div", { class: "bwx-facts" },
+      mk("div", {}, mk("b", { text: best ? nameOf(best) : "–" }), mk("small", { text: "Best band this hour" })),
+      mk("div", {}, mk("b", { text: `${Math.round(first.muf)} MHz` }), mk("small", { text: "Highest usable frequency now" })),
+      mk("div", {}, mk("b", { text: Number.isFinite(sfi) ? String(Math.round(sfi)) : "–" }), mk("small", { text: "Solar flux (SFI)" })));
+    const wrap = mk("div", { class: "pfc-wrap" });
+    const localTime = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    wrap.innerHTML = PropFc.tableHtml(out, { now: a.spots ? live : null, localTime }); // built only from numbers and HamShack's own words
+    const kids = [facts, wrap];
+    if (!Number.isFinite(sfi)) kids.push(mk("p", { class: "bwx-note", text: "Waiting for today's solar flux, so this uses a middling Sun for now." }));
+    kids.push(later.length ? mk("ul", { class: "pfc-next small" }, later.map((l) => mk("li", { text: l })))
+      : mk("p", { class: "bwx-note", text: "No big changes expected in the next 12 hours." }));
+    box.replaceChildren(...kids);
   }
 
   /* ============================== 3. Morse trainer ============================== */
@@ -328,13 +382,13 @@
   /* ============================== start ============================== */
   function init() {
     addShackButton();
-    placePanels(forecastPanel(), cwPanel());
-    renderForecast(); loadForecast();
+    placePanels(forecastPanel(), outlookPanel(), cwPanel());
+    renderForecast(); renderOutlook(); loadForecast();
     setInterval(loadForecast, 30 * 60e3);
-    setInterval(checkAurora, 60e3);
+    setInterval(() => { checkAurora(); renderOutlook(); }, 60e3);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 
   // For tests.
-  window.BWExtras = { kpForLat, parseKp, greatestLine, blackoutLine, MORSE, openShack, closeShack, liveCalls };
+  window.BWExtras = { renderOutlook, kpForLat, parseKp, greatestLine, blackoutLine, MORSE, openShack, closeShack, liveCalls };
 })();

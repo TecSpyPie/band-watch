@@ -1,6 +1,14 @@
 # What's new
 
 ## Next (not released)
+- **Band outlook: next 12 hours.** A new panel under the space weather forecast shows, hour by hour, which bands
+  (160 m to 6 m) should be Open, Marginal or Closed from your locator, with the best band this hour, the highest usable
+  frequency (MUF) and a short list of what changes ("15 m should close about 16:00 UTC"). Rest on or tap a square to
+  see why (for example "soaked up by the daytime D layer" or "above the highest usable frequency"). A **Spots now**
+  column shows what the live spots say at the moment, to compare. It's worked out on your computer from where the Sun
+  is over your locator, today's solar flux and NOAA's Kp forecast, which HamShack already fetches, so it asks nothing
+  new of anyone. It's a rule of thumb, not VOACAP: it can't see sporadic E, aurora or contest crowds. New
+  `public/js/propfc.js`, with tests. No server change.
 - **ATS Mini memory slots:** under the ATS Mini panel's buttons, **Memory slots** shows the radio's 99 memory slots
   (name, frequency, mode, band). Click **Tune** to go to one; **Save what I'm on** puts the frequency you're on in the
   next free slot, with a name if you like; **Change** and **Clear** edit a slot. Everything is saved in the radio
@@ -20,8 +28,6 @@
   with `checked` and `stale` too.
 - **Space weather forecast: no more error when NOAA's Kp file is empty.** It now says "NOAA's Kp forecast is empty or
   out of date just now" and tries again later.
-- **Tests:** browser tests no longer reach the real NOAA forecast files or the real contest calendar (pretend ones
-  instead), which removes about 50 failures in cloud test sessions.
 
 ## 1.45.1 (28 Nov 2026)
 - **Glossy 3D buttons in the Glass look.** In Settings > Look > **Glass and depth**, buttons are now shiny 3D keys: a wet shine across the top half with a faint glow along the bottom, and a solid edge underneath. They lift a little under the mouse and sink into the edge when pressed, and switched-on buttons (chips, Listen, **3D view** and others) glow in your accent colour. It looks best with Colours on Dark. It's drawn with simple shading, no extra blur, so it stays light on the computer. With "reduce transparency" or "more contrast" turned on in Windows, or with High contrast or Night, it stays plain. Classic and the other looks are unchanged.

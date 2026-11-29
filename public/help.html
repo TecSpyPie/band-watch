@@ -231,6 +231,15 @@
         extra is asked of PSK Reporter. The <b>UK band plan</b> has both bands too: CW and beacons, narrow band and FT8, satellites, FM
         simplex (calling 145.500 and 433.500), repeater inputs and outputs, APRS (144.800 and 433.800) and digital voice and hotspot areas.
         It is a simplified summary of the RSGB plan: check the RSGB plan and your licence before you transmit.</li>
+      <li><b>Band outlook: next 12 hours:</b> under the space weather forecast, a chart of which bands should be
+        <b>Open</b> (solid), <b>Marginal</b> (striped) or <b>Closed</b> (empty) from your locator for each of the next 12
+        hours (UTC along the top; greyline hours are in orange). Rest the pointer on a square (or tap it) to see why. Above
+        it: the best band this hour, the highest usable frequency (MUF) and the solar flux; below it, what changes, such as
+        "80 m should open about 16:00 UTC". <b>Spots now</b> is what the live spots say at this moment, so you can see how
+        the guess compares. HamShack works it out from where the Sun is, today's solar flux and NOAA's Kp forecast: by day
+        the Sun lifts the highest usable frequency (good for 20 m to 10 m) but the lower air soaks up 160 m and 80 m; at
+        night it's the other way round, and a geomagnetic storm (high Kp) lowers everything. It's a rough guide, not a
+        promise: it can't see sporadic E, aurora or a busy contest, so 10 m and 6 m can surprise you, especially in summer.</li>
       <li><b>Band scope:</b> where on the band the activity is. With an RTL-SDR, click <b class="btn">Start live scope</b>
         for a live spectrum and waterfall. Click anywhere on it to tune there.</li>
       <li><b>3D view:</b> press <b class="btn">3D view</b> under the band scope for the live band as a 3D landscape: the band
@@ -535,7 +544,7 @@
     <p>The ATS Mini keeps up to 99 favourite frequencies. Click <b>Memory slots</b> under its buttons to see them.</p>
     <ol>
       <li>With the radio connected, the list is read from the radio. <b class="btn">Read from radio</b> reads it again.</li>
-      <li>Click <b class="btn">Tune</b> on a slot to go there. Band Watch follows.</li>
+      <li>Click <b class="btn">Tune</b> on a slot to go there. HamShack follows.</li>
       <li>To add one: tune to the station, click <b class="btn">Save what I'm on</b>, type a name if you like, and click
         <b class="btn">Save to radio</b>. Or type a slot number, a frequency (kHz, or MHz for FM, like 98.5) and a mode yourself.</li>
       <li><b class="btn">Change</b> puts a slot in the boxes to change it. <b>Clear</b> empties it (click it twice, to be sure).</li>
@@ -544,7 +553,7 @@
     </ol>
     <p class="tip">Names need ATS Mini firmware 2.42 or later. With older firmware the slots still work, without names.</p>
     <h3>Band scan</h3>
-    <p>See at a glance where the stations are. Click <b>Band scan</b> under the ATS Mini's buttons. Band Watch steps the
+    <p>See at a glance where the stations are. Click <b>Band scan</b> under the ATS Mini's buttons. HamShack steps the
       radio across a range of frequencies, reads how strong each one is, and draws a graph.</p>
     <ol>
       <li>Pick a <b>Ready-made</b> range (medium wave, a shortwave broadcast band, an amateur band, CB or FM), or type
@@ -553,12 +562,12 @@
         second a step (<b>Careful</b> takes about a second a step, for steadier readings). <b class="btn">Stop</b> stops it
         and keeps what it has read.</li>
       <li>When it's done, the dashed line is the noise and each signal above it is marked. The list underneath has the
-        strongest first. Click the graph, or <b class="btn">Tune</b> on a signal, to go there. Band Watch follows.</li>
+        strongest first. Click the graph, or <b class="btn">Tune</b> on a signal, to go there. HamShack follows.</li>
       <li><b>Go back when done</b> returns the radio to where it was. <b class="btn">Save as CSV file</b> keeps the
         readings for a spreadsheet.</li>
     </ol>
     <p class="tip">The range has to fit in one of the radio's own bands (the ALL band covers 150 to 30,000 kHz), and
-      Band Watch scans 400 steps at most. The scan only tunes the radio: it never sends anything else. Signal readings
+      HamShack scans 400 steps at most. The scan only tunes the radio: it never sends anything else. Signal readings
       are the radio's own (dBµV) and are a guide, not a lab meter. Don't touch the radio's knob while it scans: if it's
       tuned from somewhere else, the scan stops.</p>
   </section>
@@ -577,7 +586,7 @@
         radio control, the RTL-SDR receiver, and profiles.</li>
       <li><b>Updates:</b> <b class="btn">Settings → Updates → Install update</b> gets the newest HamShack and
         installs it over the old one. Your settings and log are kept.</li>
-      <li><b>Check now:</b> Band Watch looks for a new version by itself (once a day in the Windows app). To look straight
+      <li><b>Check now:</b> HamShack looks for a new version by itself (once a day in the Windows app). To look straight
         away, for example when you've heard a new version is out, press <b class="btn">Settings → Updates → Check now</b>.
         It says when it last looked ("Last checked just now"). It asks GitHub at most once every 2 minutes, so pressing
         it again straight away shows the same answer.</li>

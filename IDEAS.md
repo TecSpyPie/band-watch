@@ -5,6 +5,19 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **29 Nov 2026: band outlook for the next 12 hours.** Next on the list (a propagation forecast chart). A new panel
+  under the space weather forecast: bands down the side, the next 12 UTC hours along the top, each square Open,
+  Marginal or Closed with the reason when you rest on it, a **Spots now** column from the live spots to compare, the
+  best band this hour, the MUF and "what changes" lines. Why this way: it needs no new data source (so no new terms
+  to check and nothing extra asked of NOAA or anyone): it uses the Sun's position over the home locator, the SFI the
+  page already gets from `/api/solar` and the Kp forecast the forecast panel already gets from `/api/forecast`. The
+  model is a simple rule of thumb (MUF from a night and a midday foF2 set by the sunspot number, lagging the Sun by a
+  couple of hours and lowered by high Kp; LUF from daytime D-layer absorption), checked by hand against a UK winter
+  and summer day at low and high solar flux, and in the southern hemisphere. Files: `public/js/propfc.js` (the maths
+  and the table, tested in `test/propfc.test.js`), the panel in `public/js/extras.js`, browser test "band outlook…".
+  Browser-only, so no server change. **Also on this night:** `ideas` was moved onto 1.45.1 (it was on 1.42.0), and
+  the ATS Mini and "Check now" work now says HamShack instead of Band Watch. Ideas for later: let people pick a
+  far-away place (a DX target) and judge the path's midpoint instead of their own sky.
 - **27 Nov 2026: "Check now" for updates.** Next on the list. The old "Check again" link only showed after a check
   and got the server's answer from the last hour, so it never really looked again. Now Settings > Updates has a
   **Check now** button that is always there, asks the server with `?fresh=1` (both servers then ask GitHub again if
@@ -35,11 +48,12 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. Propagation forecast chart for the next 12 hours.
-2. DX cluster spots (only from a source whose terms allow it).
-3. Club Log / LoTW ADIF upload helper (no passwords stored).
-4. Small fixes and polish. Browser tests still failing in a cloud session on `ideas` (27 Nov), besides the three
-   known ones: "band selection drives the map" (0 spots instead of 41), "display options" (theme not saved as
-   night), "large text on a phone" (scrolls sideways by 81px), "UK band plan chart", "RTL-SDR settings" and
-   "FT4 decoder" (expect settings saved before newer options such as the attenuator were added), "parks on the
-   air" (times out), and "Digital voice add-on" (checks commands sent). Worth a night of its own.
+1. DX cluster spots (only from a source whose terms allow it).
+2. Club Log / LoTW ADIF upload helper (no passwords stored).
+3. Small fixes and polish. Browser tests failing in a cloud session on `ideas` (29 Nov), besides the three known
+   ones: "band selection drives the map" (0 spots instead of 41), "large text on a phone" (scrolls sideways by
+   81px), "UK band plan chart", "RTL-SDR settings" and "FT4 decoder" (expect settings saved before newer options
+   such as the attenuator were added), "parks on the air" (times out), "Digital voice add-on" (checks commands
+   sent), and "band activity frequencies… tune the receiver" (an outside page blocked by the cloud network; fails
+   on main too). "display options" passes now. Worth a night of its own.
+4. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).

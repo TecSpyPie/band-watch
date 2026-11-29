@@ -116,7 +116,7 @@ function atsMemRows() {
     const td = document.createElement("td");
     td.className = "atsmem-acts";
     for (const [act, label, cls, title] of [
-      ["tune", "Tune", "tune", "Tune the radio and Band Watch here"],
+      ["tune", "Tune", "tune", "Tune the radio and HamShack here"],
       ["edit", "Change", "lbtn", "Put this slot in the boxes above to change it"],
       ["clear", "Clear", "linkbtn", "Empty this slot on the radio"],
     ]) {
