@@ -1,6 +1,6 @@
 # Code signing policy
 
-HamShack's Windows files (BandWatch.exe and BandWatch-Setup.exe) are built by GitHub Actions
+HamShack's Windows files (BandWatch.exe, ClearRX.exe and BandWatch-Setup.exe) are built by GitHub Actions
 from this public repository, from a tagged commit, by the workflow in
 `.github/workflows/release.yml`. Nothing is built or signed on anyone's own PC.
 
@@ -8,6 +8,10 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 [SignPath Foundation](https://signpath.org/).
 *(Applied for: until SignPath Foundation approves the project, releases are unsigned and
 Windows shows a SmartScreen warning.)*
+
+Only HamShack's own files are signed. The RTL-SDR helpers that the installer carries (`rtl_tcp.exe`,
+`rtlsdr.dll`, `pthreadVC2.dll`, `msvcr100.dll`) come from the osmocom rtl-sdr project and are passed on
+unchanged and unsigned, so on a PC with Smart App Control on, Windows may block the RTL-SDR receiver.
 
 ## Team roles
 
