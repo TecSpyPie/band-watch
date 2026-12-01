@@ -377,8 +377,21 @@ test("serves the page and its assets with the right types", async () => {
     assert.equal(r.status, 200, path);
     assert.ok(r.type.startsWith(type), `${path}: ${r.type}`);
     assert.equal(r.headers["x-content-type-options"], "nosniff");
+    assert.equal(r.headers["x-frame-options"], "DENY", path);
+    assert.match(r.headers["content-security-policy"], /script-src 'self' https:\/\/unpkg\.com;.*frame-ancestors 'none'/, path);
+    assert.match(r.headers["permissions-policy"], /serial=\(self\), microphone=\(self\).*camera=\(\)/, path);
   }
   assert.equal((await get("/")).headers["cache-control"], "no-cache");
+});
+
+test("the security headers are the same in the desktop app", async () => {
+  const go = require("fs").readFileSync(require("path").join(__dirname, "..", "desktop", "server.go"), "utf8");
+  const r = await get("/");
+  for (const h of ["X-Frame-Options", "Content-Security-Policy", "Permissions-Policy"]) {
+    const m = go.match(new RegExp(`"${h}":\\s*"([^"]+)"`));
+    assert.ok(m, `${h} in desktop/server.go`);
+    assert.equal(m[1], r.headers[h.toLowerCase()], h);
+  }
 });
 
 test("the Help guide and its pictures", async () => {

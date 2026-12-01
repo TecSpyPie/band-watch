@@ -434,9 +434,15 @@ function summariseSun({ regions, ssn, flares, scales, wind }) {
 
 /* ---------- HTTP ---------- */
 
+// Sent with every answer. The page's own scripts come from here (Leaflet from unpkg); it talks to this server,
+// wspr.live, CelesTrak and ClearRX on this computer; web receivers open in a frame. Keep in step with desktop/server.go.
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://db1.wspr.live https://celestrak.org http://localhost:* http://127.0.0.1:*; frame-src http: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  // The radio (serial), decoders (microphone), locator (location) and keeping the screen on are allowed; nothing else.
+  "Permissions-Policy": "serial=(self), microphone=(self), geolocation=(self), screen-wake-lock=(self), camera=(), payment=(), usb=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=()",
 };
 
 function sendJson(res, code, body, extraHeaders) {
