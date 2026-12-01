@@ -124,6 +124,32 @@ jobs:
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
         run: cp desktop/build/signed/BandWatch.exe desktop/build/BandWatch.exe
 
+      # ClearRX.exe goes in both installers and in ClearRX-Windows.zip, so it is signed before they are built.
+      # It has its own switch (SIGNPATH_CLEARRX_CONFIG: the artifact configuration's slug in SignPath), so a release
+      # never fails for want of that configuration.
+      - name: Upload ClearRX.exe for signing
+        id: crx
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_CLEARRX_CONFIG != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearrx-exe
+          path: clearrx/build/ClearRX.exe
+      - name: Sign ClearRX.exe (SignPath)
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_CLEARRX_CONFIG != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: band-watch
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: ${{ vars.SIGNPATH_CLEARRX_CONFIG }}
+          github-artifact-id: ${{ steps.crx.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: clearrx/build/signed
+      - name: Use the signed ClearRX.exe
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_CLEARRX_CONFIG != ''
+        run: cp clearrx/build/signed/ClearRX.exe clearrx/build/ClearRX.exe
+
       - name: Build BandWatch-Setup.exe and BandWatch-ClearRX-Setup.exe (with BandWatch.exe inside)
         run: sh desktop/build-setup.sh
 
