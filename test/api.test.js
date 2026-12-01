@@ -384,6 +384,14 @@ test("serves the page and its assets with the right types", async () => {
   assert.equal((await get("/")).headers["cache-control"], "no-cache");
 });
 
+test("no page has an inline script (the Content-Security-Policy refuses them)", () => {
+  const fs = require("fs"), path = require("path");
+  const dir = path.join(__dirname, "..", "public");
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".html"))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, f), "utf8"), /<script>|<script\s+(?![^>]*\bsrc=)[^>]*>/, f);
+  }
+});
+
 test("the security headers are the same in the desktop app", async () => {
   const go = require("fs").readFileSync(require("path").join(__dirname, "..", "desktop", "server.go"), "utf8");
   const r = await get("/");
