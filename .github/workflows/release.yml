@@ -184,6 +184,8 @@ jobs:
           awk -v v="$v" '/^## /{p = index($0, "## " v) == 1} p' CHANGELOG.md > notes.md
           cat >> notes.md <<'NOTES'
 
+          [Code signing policy](https://github.com/TecSpyPie/band-watch/blob/main/CODE_SIGNING.md): free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
           ### Download
           - **Windows:** `BandWatch-Setup.exe`: run it and answer Yes. It installs to `C:\BandWatch`
             for you only, no administrator rights needed.

@@ -6,8 +6,8 @@ from this public repository, from a tagged commit, by the workflow in
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
 [SignPath Foundation](https://signpath.org/).
-*(Applied for: until SignPath Foundation approves the project, releases are unsigned and
-Windows shows a SmartScreen warning.)*
+*(Not yet signed: until SignPath Foundation accepts the project, releases are unsigned, Windows shows a
+SmartScreen warning, and Smart App Control blocks the programs.)*
 
 Only HamShack's own files are signed. The RTL-SDR helpers that the installer carries (`rtl_tcp.exe`,
 `rtlsdr.dll`, `pthreadVC2.dll`, `msvcr100.dll`) come from the osmocom rtl-sdr project and are passed on

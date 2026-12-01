@@ -90,9 +90,16 @@ HamShack tunes your radio over its USB cable (CAT), in Chrome or Edge. Install t
 - **RTL-SDR** (Blog V4 and others): set its driver once with [Zadig](https://zadig.akeo.ie) (Options > List All
   Devices, *Bulk-In, Interface (Interface 0)*, WinUSB, Replace Driver), then **Listen > Receiver > My RTL-SDR**.
 
+## Code signing policy
+
+HamShack's Windows files are signed through SignPath Foundation's free scheme for open-source projects:
+free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). Who builds, reviews and approves each signed release, and what
+HamShack sends where, are in the [code signing policy](CODE_SIGNING.md) and the [privacy page](public/privacy.html).
+
 ## Windows warnings
 
-Until the Windows files are code-signed (see [CODE_SIGNING.md](CODE_SIGNING.md)), Windows may say
+Until the Windows files are code-signed (see the [code signing policy](CODE_SIGNING.md)), Windows may say
 "Windows protected your PC": click **More info**, then **Run anyway**. If Smart App Control is on,
 Windows blocks unsigned programs outright: use `install.bat` from **BandWatch-Windows.zip** instead,
 which runs HamShack with Node.js. See [windows/README-Windows.txt](windows/README-Windows.txt).
