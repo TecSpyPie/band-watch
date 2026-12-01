@@ -187,9 +187,13 @@ func (s *Server) ResetAll() {
 	s.clock.Reset()
 }
 
+// Sent with every answer; the same as SECURITY_HEADERS in server.js.
 var securityHeaders = map[string]string{
-	"X-Content-Type-Options": "nosniff",
-	"Referrer-Policy":        "strict-origin-when-cross-origin",
+	"X-Content-Type-Options":  "nosniff",
+	"Referrer-Policy":         "strict-origin-when-cross-origin",
+	"X-Frame-Options":         "DENY",
+	"Content-Security-Policy": "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://db1.wspr.live https://celestrak.org http://localhost:* http://127.0.0.1:*; frame-src http: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+	"Permissions-Policy":      "serial=(self), microphone=(self), geolocation=(self), screen-wake-lock=(self), camera=(), payment=(), usb=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=()",
 }
 
 func sendJSON(w http.ResponseWriter, code int, body any, extra map[string]string) {
