@@ -182,9 +182,18 @@ jobs:
         run: |
           v=$(node -p 'require("./package.json").version')
           awk -v v="$v" '/^## /{p = index($0, "## " v) == 1} p' CHANGELOG.md > notes.md
+          if [ -n "${{ vars.SIGNPATH_ORGANIZATION_ID }}" ]; then
           cat >> notes.md <<'NOTES'
 
           [Code signing policy](https://github.com/TecSpyPie/band-watch/blob/main/CODE_SIGNING.md): free code signing provided by SignPath.io, certificate by SignPath Foundation.
+          NOTES
+          else
+          cat >> notes.md <<'NOTES'
+
+          These Windows files aren't code-signed yet, so Windows may warn before running them: click **More info** then **Run anyway**, or with Smart App Control on use `BandWatch-Windows.zip` and `install.bat`. See [Windows warnings](https://github.com/TecSpyPie/band-watch#windows-warnings) and the [code signing policy](https://github.com/TecSpyPie/band-watch/blob/main/CODE_SIGNING.md).
+          NOTES
+          fi
+          cat >> notes.md <<'NOTES'
 
           ### Download
           - **Windows:** `BandWatch-Setup.exe`: run it and answer Yes. It installs to `C:\BandWatch`
