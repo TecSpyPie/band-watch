@@ -24,7 +24,7 @@
     "path": "./upload-key.jks",
     "alias": "upload"
   },
-  "appVersionName": "1.45.1",
+  "appVersionName": "1.46.0",
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",

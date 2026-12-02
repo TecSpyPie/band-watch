@@ -1,6 +1,6 @@
 # What's new
 
-## Next (not released)
+## 1.46.0 (2 Dec 2026)
 - **Band outlook: next 12 hours.** A new panel under the space weather forecast shows, hour by hour, which bands
   (160 m to 6 m) should be Open, Marginal or Closed from your locator, with the best band this hour, the highest usable
   frequency (MUF) and a short list of what changes ("15 m should close about 16:00 UTC"). Rest on or tap a square to
