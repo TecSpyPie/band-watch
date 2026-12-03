@@ -26,6 +26,7 @@ Ideas without code are just as welcome: open an **Issue** describing what you'd 
 
     server.js, qrz.js, clock.js   the Node server: page, /api/* feeds (cached), QRZ, the RTL-SDR bridge
     desktop/                      the same server in Go (BandWatch.exe); desktop/setup is the installer
+    clearrx/                      ClearRX (ClearRX.exe), the radio audio processor; clearrx/setup is its own installer
     public/index.html             the page; public/js/*.js one file per part (plain scripts, loaded in order)
     public/js/ft8-worker.js       the decoder worker: FT8, FT4, WSPR, CW and SSTV run here
     public/js/ft8.js              FT8/FT4 messages, LDPC, decoder (used by the worker and for transmitting)

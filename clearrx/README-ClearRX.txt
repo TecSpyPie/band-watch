@@ -1,6 +1,12 @@
 ClearRX by M3VRV & King Coder - radio audio processor (version 1.6.3)
 
 Install
+  Easiest - the installer:
+    Run ClearRX-Setup.exe and answer Yes. It installs ClearRX to C:\BandWatch\ClearRX,
+    makes a desktop and Start menu shortcut, and lists it in Settings > Apps so you can
+    remove it there. No administrator rights. Your settings are kept when you update.
+
+  Or the zip (no install):
   1. Unzip it into C:\BandWatch (the zip has its own ClearRX folder, so you get
      C:\BandWatch\ClearRX\ClearRX.exe). When updating, choose "Replace the files".
   2. Double-click ClearRX.exe. It opens in a window of its own.

@@ -4,6 +4,7 @@
 #   dist/BandWatch-Setup.exe         (the one-file installer)
 #   dist/BandWatch-Setup-<ver>.exe   (the same, named with its version)
 #   dist/BandWatch-ClearRX-Setup.exe (HamShack and ClearRX in one installer, also with -<ver>)
+#   dist/ClearRX-Setup.exe           (ClearRX on its own, no HamShack, also with -<ClearRX ver>)
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=$(node -p 'require("./package.json").version')
@@ -32,7 +33,12 @@ rm -f dist/ClearRX-Windows.zip
 (cd "$T" && zip -qr -9 ClearRX-Windows.zip ClearRX)
 mv "$T/ClearRX-Windows.zip" dist/
 # ClearRX checks this to see if there is a newer ClearRX (its in-app update)
-tr -d '\r\n' < clearrx/VERSION > dist/clearrx-version.txt
+CRXVER=$(tr -d '\r\n' < clearrx/VERSION)
+printf '%s' "$CRXVER" > dist/clearrx-version.txt
+# ClearRX's own installer (ClearRX on its own, no HamShack), named with ClearRX's version
+[ -f "clearrx/build/ClearRX-Setup-$CRXVER.exe" ] || sh clearrx/build-setup.sh
+cp "clearrx/build/ClearRX-Setup-$CRXVER.exe" dist/
+cp "clearrx/build/ClearRX-Setup-$CRXVER.exe" dist/ClearRX-Setup.exe
 cp "desktop/build/BandWatch-Setup-$VERSION.exe" dist/
 cp "desktop/build/BandWatch-Setup-$VERSION.exe" dist/BandWatch-Setup.exe
 # HamShack and ClearRX together in one installer
@@ -46,5 +52,5 @@ if ! curl -fsSL --retry 3 -o "dist/$RTL_SRC" "https://github.com/rtlsdrblog/rtl-
   if [ "${CI:-}" = true ]; then echo "Couldn't fetch the rtl-sdr source"; exit 1; fi
   echo "(rtl-sdr source not fetched: only needed for a release)"
 fi
-(cd dist && sha256sum BandWatch-Setup.exe "BandWatch-Setup-$VERSION.exe" BandWatch-ClearRX-Setup.exe "BandWatch-ClearRX-Setup-$VERSION.exe" BandWatch-Windows.zip ClearRX-Windows.zip clearrx-version.txt > SHA256SUMS.txt)
+(cd dist && sha256sum BandWatch-Setup.exe "BandWatch-Setup-$VERSION.exe" BandWatch-ClearRX-Setup.exe "BandWatch-ClearRX-Setup-$VERSION.exe" ClearRX-Setup.exe "ClearRX-Setup-$CRXVER.exe" BandWatch-Windows.zip ClearRX-Windows.zip clearrx-version.txt > SHA256SUMS.txt)
 ls -l dist
