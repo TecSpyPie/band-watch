@@ -9,7 +9,7 @@ const { spawn, execFileSync } = require("child_process");
 const ROOT = path.join(__dirname, "..");
 
 /**
- * A fake upstream (kinds: noaa, psk, qrz, qrzlog, pota, sota, update, eibi). `handle(kind, url, body, req)` returns:
+ * A fake upstream (kinds: noaa, psk, qrz, qrzlog, pota, sota, update, eibi, contest, hamqth). `handle(kind, url, body, req)` returns:
  *   a string (sent as text), an object/array (sent as JSON), { status } for an HTTP error,
  *   or an Error to drop the connection.
  */
@@ -18,7 +18,7 @@ async function startUpstream(handle) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://upstream");
     calls.push(url.toString());
-    const kind = ["psk", "qrzlog", "qrz", "pota", "sota", "update", "eibi", "contest"].find((k) => url.pathname.startsWith(`/${k}`)) || "noaa";
+    const kind = ["psk", "qrzlog", "qrz", "pota", "sota", "update", "eibi", "contest", "hamqth"].find((k) => url.pathname.startsWith(`/${k}`)) || "noaa";
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const body = Buffer.concat(chunks).toString("utf8");
@@ -67,6 +67,7 @@ async function startServer(upstreamBase, kind = process.env.BW_SERVER || "node",
     BW_QRZ_URL: `${upstreamBase}/qrz/xml/current/`,
     BW_QRZLOG_URL: `${upstreamBase}/qrzlog/api`,
     BW_POTA_URL: `${upstreamBase}/pota/spot/activator`,
+    BW_HAMQTH_URL: `${upstreamBase}/hamqth/api/v2/spots`,
     BW_UPDATE_URL: `${upstreamBase}/update/releases/latest`,
     BW_EIBI_URL: `${upstreamBase}/eibi/dx/`,
     BW_CONTEST_URL: `${upstreamBase}/contest/calendar.rss`,

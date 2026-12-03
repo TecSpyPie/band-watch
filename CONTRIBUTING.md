@@ -55,6 +55,9 @@ Ideas without code are just as welcome: open an **Issue** describing what you'd 
 - **PSK Reporter** is run by a volunteer: keep the cache (5 min) and don't poll more often.
 - **POTA**: every 2 minutes at most. **CelesTrak** (satellites): at most once per 2 hours per browser, and stop for
   2 hours after any answer that isn't 200 (their usage policy; repeated errors get an IP blocked).
+- **HamQTH.com** (DX cluster spots): free for other programs if HamShack says where the data comes from (keep
+  "Data provided by HamQTH.com" on the DX cluster panel) and asks no more often than every 15 seconds. Both servers
+  keep one answer a minute for everybody.
 - Credit sources in the README's Licence section.
 
 **Privacy and secrets.**

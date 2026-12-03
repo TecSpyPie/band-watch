@@ -570,6 +570,23 @@
     <p class="small muted" id="xtNote" role="status"></p>
   </section>
 
+  <section class="panel" id="secDxc" aria-labelledby="dxTitle">
+    <div class="phead">
+      <h2 id="dxTitle">DX cluster</h2>
+      <span class="small muted">Who's being spotted on the air right now</span>
+    </div>
+    <div class="xtctl">
+      <label class="sr-only" for="dxBand">Band</label><select id="dxBand"></select>
+      <label class="sr-only" for="dxMode">Mode</label>
+      <select id="dxMode"><option value="all">All modes</option><option value="cw">CW</option><option value="ssb">Phone</option><option value="data">Data (FT8 and others)</option></select>
+      <label class="sr-only" for="dxCont">Where the DX station is</label><select id="dxCont"></select>
+      <label class="small"><input type="checkbox" id="dxScope"> Show on the band scope</label>
+    </div>
+    <ul class="xtlist" id="dxList" aria-live="polite"></ul>
+    <p class="small muted" id="dxNote" role="status"></p>
+    <p class="small muted dxcredit">Data provided by <a href="https://www.hamqth.com/" target="_blank" rel="noopener noreferrer">HamQTH.com</a>, free for everyone. Using it too? Register there and keep your profile up to date: it makes the data better for all.</p>
+  </section>
+
   <section class="panel" id="secRot" aria-labelledby="rotTitle">
     <div class="phead">
       <h2 id="rotTitle">Rotator</h2>
@@ -1330,6 +1347,8 @@
 <script src="/js/atsscan.js?v=1.46.1"></script>
 <script src="/js/rigrx.js?v=1.46.1"></script>
 <script src="/js/xota.js?v=1.46.1"></script>
+<script src="/js/dxc-data.js?v=1.46.1"></script>
+<script src="/js/dxc.js?v=1.46.1"></script>
 <script src="/js/satmath.js?v=1.46.1"></script>
 <script src="/js/sats.js?v=1.46.1"></script>
 <script src="/js/eibi-data.js?v=1.46.1"></script>

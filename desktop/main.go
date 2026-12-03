@@ -56,6 +56,7 @@ func main() {
 	cfg.QrzURL = env("BW_QRZ_URL", cfg.QrzURL)
 	cfg.QrzLogURL = env("BW_QRZLOG_URL", cfg.QrzLogURL)
 	cfg.PotaURL = env("BW_POTA_URL", cfg.PotaURL)
+	cfg.HamqthURL = env("BW_HAMQTH_URL", cfg.HamqthURL)
 	cfg.EibiURL = env("BW_EIBI_URL", cfg.EibiURL)
 	cfg.ContestURL = env("BW_CONTEST_URL", cfg.ContestURL)
 	cfg.UpdateURL = env("BW_UPDATE_URL", cfg.UpdateURL)
