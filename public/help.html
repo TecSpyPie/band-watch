@@ -50,6 +50,7 @@
       <li><a href="#rtty">RTTY (radioteletype)</a></li>
       <li><a href="#antab">Antenna A/B: compare two antennas</a></li>
       <li><a href="#pota">Parks on the air (POTA)</a></li>
+      <li><a href="#dxc">DX cluster</a></li>
       <li><a href="#wanted">Wanted alerts</a></li>
       <li><a href="#logbook">Logbook</a></li>
       <li><a href="#repeaters">My repeaters (2 m and 70 cm)</a></li>
@@ -483,6 +484,25 @@
       <li>Filter by band or mode. Tick <b>Tell me about new activators</b> for an alert.</li>
     </ul>
     <figure><img src="/help/pota.webp" alt="The POTA panel listing activators with park references" loading="lazy"></figure>
+  </section>
+
+  <section class="panel" id="dxc" aria-labelledby="hDxc">
+    <h2 id="hDxc">DX cluster</h2>
+    <p>The DX cluster is where radio amateurs all over the world post the stations they hear ("spots"), especially
+      rare or far-away ones (DX). This panel shows the newest spots, refreshed every minute. When the same station is
+      spotted by several people near the same frequency it shows once, with who spotted it.</p>
+    <ul>
+      <li>Click a <b>frequency</b> to tune there (Listen, and your radio if it's connected). Phone below 10 MHz is
+        lower sideband, above it upper sideband.</li>
+      <li><b class="btn">Log</b> fills in the logbook with the callsign, frequency and mode (FT4, RTTY and so on when
+        the spotter wrote it in the comment).</li>
+      <li>Filter by band, by mode (CW, Phone or Data) and by where the DX station is (for example <b>In Oceania</b>).
+        HamShack remembers your choice.</li>
+      <li><b>Show on the band scope</b> puts a small flag with the callsign on the scope at each spot's frequency.</li>
+      <li><b>LoTW</b> means the station uses Logbook of The World. <b>✓ worked</b> means they're already in your log.</li>
+    </ul>
+    <p>The spots come from <a href="https://www.hamqth.com/" target="_blank" rel="noopener noreferrer">HamQTH.com</a>,
+      who make them free for programs like HamShack. HamShack only listens: it never posts spots for you.</p>
   </section>
 
   <section class="panel" id="wanted" aria-labelledby="hWanted">

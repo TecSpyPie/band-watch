@@ -6,6 +6,7 @@
 //   GET  /api/myreports?call=M3VRV&mins=120 -> { call, mins, reports[], at }  FT8/FT4 reports of that sender
 //                                 (PSK Reporter, cached 5 min per callsign; mins 1..1440, default 1440)
 //   GET  /api/xota            -> { spots[], at, failed[] } POTA activators (cached 2 min)
+//   GET  /api/dxspots          -> { spots[], at, source }  DX cluster spots from HamQTH.com (cached 1 min)
 //   GET  /api/eibi             -> { season, at, csv, readme } EiBi shortwave schedule, as published (cached 12 hours)
 //   GET  /api/update           -> { current, latest, newer, page, canInstall } (GitHub releases, cached 1 hour)
 //   GET  /api/sun              -> sunspot regions, sunspot number, X-rays, solar wind, NOAA scales (cached 30 min)
@@ -51,6 +52,11 @@ const PSK_QUERY = process.env.BW_PSK_URL || "https://retrieve.pskreporter.info/q
 const POTA_URL = process.env.BW_POTA_URL || "https://api.pota.app/spot/activator";
 // SOTA spots are not used: SOTA's API terms don't allow AI-written software without their approval.
 const XOTA_TTL = 2 * 60 * 1000;
+// DX cluster spots from HamQTH.com: free for other programs if they say where the data comes from, and asked no
+// more often than every 15 seconds (hamqth.com/developers.php). One shared answer a minute for everybody.
+const HAMQTH_SPOTS_URL = process.env.BW_HAMQTH_URL || "https://www.hamqth.com/api/v2/spots";
+const DXC_TTL = 60 * 1000;
+const DxcData = require("./public/js/dxc-data.js");
 // EiBi shortwave schedules (eibispace.de): free to use in other software, says its README. Plain http:
 // the site's https certificate has expired.
 const EIBI_URL = (process.env.BW_EIBI_URL || "http://www.eibispace.de/dx/").replace(/\/?$/, "/");
@@ -144,6 +150,19 @@ async function getXota() {
       .sort((a, b) => (b.time > a.time ? 1 : b.time < a.time ? -1 : 0))
       .slice(0, 400);
     return { spots, at: clock.now(), failed: [] };
+  });
+}
+
+/* ---------- DX cluster spots (HamQTH.com) ---------- */
+
+async function getDxSpots() {
+  return cached("dxspots", DXC_TTL, async () => {
+    const d = await (await fetchOk(`${HAMQTH_SPOTS_URL}?limit=200`, 20000)).json();
+    if (!d || !Array.isArray(d.spots)) throw new Error("not a list of spots");
+    const spots = d.spots.map(DxcData.tidy).filter(Boolean)
+      .sort((a, b) => (b.time > a.time ? 1 : b.time < a.time ? -1 : 0))
+      .slice(0, 200);
+    return { spots, at: clock.now(), source: "HamQTH.com" };
   });
 }
 
@@ -765,6 +784,7 @@ async function handle(req, res) {
     if (url.pathname === "/api/solar") return sendJson(res, 200, await getSolar());
     if (url.pathname === "/api/forecast") return sendJson(res, 200, await getForecast());
     if (url.pathname === "/api/xota") return sendJson(res, 200, await getXota());
+    if (url.pathname === "/api/dxspots") return sendJson(res, 200, await getDxSpots());
     if (url.pathname === "/api/eibi") return sendBigJson(req, res, await getEibi(), 3600);
     if (url.pathname === "/api/update") return sendJson(res, 200, await getUpdate(url.searchParams.get("fresh") === "1"));
     if (url.pathname === "/api/spots") {
