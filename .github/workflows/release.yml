@@ -50,6 +50,11 @@ jobs:
         run: |
           sh clearrx/build.sh test
           (cd clearrx && go vet ./... && go test ./...)
+      - name: ClearRX installer tests
+        run: |
+          # build-setup.sh makes ClearRX.exe and the real payload.zip, which the installer's tests check
+          sh clearrx/build-setup.sh
+          (cd clearrx/setup && go vet ./... && go test ./...)
 
   plan:
     needs: test
@@ -153,6 +158,32 @@ jobs:
       - name: Build BandWatch-Setup.exe and BandWatch-ClearRX-Setup.exe (with BandWatch.exe inside)
         run: sh desktop/build-setup.sh
 
+      # ClearRX on its own: ClearRX-Setup.exe, carrying the (already signed, if signing is on) ClearRX.exe.
+      - name: Build ClearRX-Setup.exe (ClearRX standalone installer)
+        run: sh clearrx/build-setup.sh
+      - name: Upload ClearRX-Setup.exe for signing
+        id: crxsetup
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_CLEARRX_SETUP_CONFIG != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearrx-setup
+          path: clearrx/build/ClearRX-Setup-*.exe
+      - name: Sign ClearRX-Setup.exe (SignPath)
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_CLEARRX_SETUP_CONFIG != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: band-watch
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: ${{ vars.SIGNPATH_CLEARRX_SETUP_CONFIG }}
+          github-artifact-id: ${{ steps.crxsetup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: clearrx/build/signed-setup
+      - name: Use the signed ClearRX-Setup.exe
+        if: vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_CLEARRX_SETUP_CONFIG != ''
+        run: cp clearrx/build/signed-setup/ClearRX-Setup-*.exe clearrx/build/
+
       - name: Upload the installer for signing
         id: setup
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
@@ -201,8 +232,11 @@ jobs:
           - **Windows, HamShack and ClearRX together:** `BandWatch-ClearRX-Setup.exe`: one installer for both. ClearRX
             goes in `C:\BandWatch\ClearRX` with its own shortcut, and your ClearRX settings are kept.
           - **Windows with Smart App Control on:** `BandWatch-Windows.zip`, then `install.bat`.
-          - **ClearRX by M3VRV & King Coder** (radio audio processor, Windows): `ClearRX-Windows.zip`: unzip it into
-            `C:\BandWatch` (it makes the `ClearRX` folder) and run `ClearRX\ClearRX.exe`.
+          - **ClearRX on its own** (radio audio processor, Windows): `ClearRX-Setup.exe`: run it and answer Yes. It
+            installs ClearRX to `C:\BandWatch\ClearRX` with its own desktop and Start menu shortcut, no HamShack and no
+            administrator rights. Your ClearRX settings are kept when you update.
+          - **ClearRX, no installer** (Windows): `ClearRX-Windows.zip`: unzip it into `C:\BandWatch` (it makes the
+            `ClearRX` folder) and run `ClearRX\ClearRX.exe`.
           - **Phone, tablet or any browser:** https://band-watch.ample.run
           - **Already have ClearRX 1.6.1 or newer?** Press the green **Update** button on its toolbar instead.
 
@@ -231,8 +265,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" --title "HamShack ${TAG#v}" --notes-file notes.md \
-            dist/BandWatch-Setup.exe dist/BandWatch-Setup-*.exe dist/BandWatch-ClearRX-Setup.exe dist/BandWatch-ClearRX-Setup-*.exe dist/BandWatch-Windows.zip dist/ClearRX-Windows.zip dist/clearrx-version.txt dist/SHA256SUMS.txt \
+            dist/BandWatch-Setup.exe dist/BandWatch-Setup-*.exe dist/BandWatch-ClearRX-Setup.exe dist/BandWatch-ClearRX-Setup-*.exe dist/ClearRX-Setup.exe dist/ClearRX-Setup-*.exe dist/BandWatch-Windows.zip dist/ClearRX-Windows.zip dist/clearrx-version.txt dist/SHA256SUMS.txt \
             dist/rtl-sdr-blog-*-source.tar.gz \
           || gh release upload "$TAG" --clobber \
-            dist/BandWatch-Setup.exe dist/BandWatch-Setup-*.exe dist/BandWatch-ClearRX-Setup.exe dist/BandWatch-ClearRX-Setup-*.exe dist/BandWatch-Windows.zip dist/ClearRX-Windows.zip dist/clearrx-version.txt dist/SHA256SUMS.txt \
+            dist/BandWatch-Setup.exe dist/BandWatch-Setup-*.exe dist/BandWatch-ClearRX-Setup.exe dist/BandWatch-ClearRX-Setup-*.exe dist/ClearRX-Setup.exe dist/ClearRX-Setup-*.exe dist/BandWatch-Windows.zip dist/ClearRX-Windows.zip dist/clearrx-version.txt dist/SHA256SUMS.txt \
             dist/rtl-sdr-blog-*-source.tar.gz
