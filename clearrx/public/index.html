@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClearRX by M3VRV &amp; King Coder</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/clearrx.css?v=1.6.2">
+<link rel="stylesheet" href="/clearrx.css?v=1.6.3">
 </head>
 <body>
 <main class="win" aria-labelledby="title">
@@ -19,6 +19,8 @@
   <!-- The toolbar: big buttons with a label underneath -->
   <nav class="ribbon" aria-label="ClearRX toolbar">
     <button type="button" class="tool power" id="power" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8" /><path d="M6.3 6.8a8 8 0 1 0 11.4 0" /></svg><span class="lbl">Start</span></button>
+    <button type="button" class="tool rec" id="recBtn" aria-pressed="false" disabled title="Press Start first, then record the processed sound to a file"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /></svg><span class="lbl">Record</span></button>
+    <span class="rectime" id="recTime" role="status" aria-live="polite" hidden></span>
     <span class="tsep" aria-hidden="true"></span>
     <label class="tool tcheck" title="Hear the radio without ClearRX, to compare"><input type="checkbox" id="bypass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12l-3-3" /><path d="M20 16H8l3 3" /></svg><span class="lbl">Compare</span></label>
     <button type="button" class="tool" id="resetOrder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6" /><path d="M17 15l3 3-3 3" /></svg><span class="lbl">Default order</span></button>
@@ -93,10 +95,10 @@
       (Listen &gt; "Send my RTL-SDR sound through ClearRX").</p>
   </footer>
 </main>
-<script src="/js/rxfx.js?v=1.6.2"></script>
-<script src="/js/scope3d.js?v=1.6.2"></script>
-<script src="/js/eqgraph.js?v=1.6.2"></script>
-<script src="/js/pcsound.js?v=1.6.2"></script>
-<script src="/js/app.js?v=1.6.2"></script>
+<script src="/js/rxfx.js?v=1.6.3"></script>
+<script src="/js/scope3d.js?v=1.6.3"></script>
+<script src="/js/eqgraph.js?v=1.6.3"></script>
+<script src="/js/pcsound.js?v=1.6.3"></script>
+<script src="/js/app.js?v=1.6.3"></script>
 </body>
 </html>

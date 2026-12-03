@@ -149,6 +149,7 @@ async function start() {
 }
 
 function stop() {
+  stopRec(); // if a recording is going, end it and save before the sound stops
   app.running = false;
   if (app.stream) for (const t of app.stream.getTracks()) t.stop();
   if (app.ctx) app.ctx.close().catch(() => {});
@@ -161,6 +162,85 @@ function stop() {
 const outName = () => ($("outDev").value ? selectedName($("outDev")) : app.defaultOut || "");
 const selectedName = (sel) => (sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "default");
 function setStatus(t) { $("status").textContent = t; }
+
+/* ---------- Record the processed sound ----------
+   Taps ClearRX's output (after the effects, at the volume you've set) into a recorder and saves it as a file.
+   Nothing is sent anywhere: the file is made in this window and your browser downloads it. */
+const rec = { mr: null, chunks: [], dest: null, startedAt: 0, timer: 0, mime: "", ext: "webm" };
+const recording = () => Boolean(rec.mr && rec.mr.state === "recording");
+
+/** The best recording type this browser can make, and the matching file extension. */
+function recMime() {
+  const can = (t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t);
+  for (const [t, ext] of [["audio/webm;codecs=opus", "webm"], ["audio/ogg;codecs=opus", "ogg"], ["audio/webm", "webm"], ["audio/mp4", "m4a"]])
+    if (can(t)) return { mime: t, ext };
+  return { mime: "", ext: "webm" }; // let the browser choose
+}
+/** A tidy filename with the date and time, e.g. ClearRX-2026-12-03-091205.webm */
+function recName(d, ext) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `ClearRX-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
+}
+
+function startRec() {
+  if (!app.running || !app.ctx || !app.node) { setStatus("Press Start first, then press Record."); return; }
+  if (typeof MediaRecorder === "undefined") { setStatus("This browser can't record sound. Try Chrome or Edge."); return; }
+  try {
+    const { mime, ext } = recMime();
+    rec.dest = app.ctx.createMediaStreamDestination();
+    app.node.connect(rec.dest); // record the processed sound, exactly as it goes to the speakers
+    rec.mr = mime ? new MediaRecorder(rec.dest.stream, { mimeType: mime }) : new MediaRecorder(rec.dest.stream);
+    rec.mime = rec.mr.mimeType || mime; rec.ext = ext; rec.chunks = [];
+    rec.mr.ondataavailable = (e) => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+    rec.mr.onstop = finishRec;
+    rec.mr.start(1000); // a slice a second, so stopping abruptly loses almost nothing
+    rec.startedAt = performance.now();
+    rec.timer = setInterval(recTick, 250);
+  } catch (e) { setStatus(`Couldn't start recording: ${(e && e.message) || e}`); cleanupRec(); renderRec(); return; }
+  renderRec();
+  recTick();
+  setStatus("Recording the processed sound…");
+}
+
+/** Stop and save. The recorder's onstop builds the file from the slices it has, so this works even if ClearRX is stopping. */
+function stopRec() { if (recording()) rec.mr.stop(); }
+
+function finishRec() {
+  clearInterval(rec.timer); rec.timer = 0;
+  const chunks = rec.chunks; rec.chunks = [];
+  if (chunks.length) {
+    const blob = new Blob(chunks, { type: rec.mime || "audio/webm" });
+    const name = recName(new Date(), rec.ext || "webm");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    setStatus(`Saved your recording: ${name} (${Math.round(blob.size / 1024)} KB). It's in your Downloads.`);
+  }
+  cleanupRec();
+  renderRec();
+}
+function cleanupRec() {
+  clearInterval(rec.timer); rec.timer = 0;
+  try { if (rec.dest && app.node) app.node.disconnect(rec.dest); } catch { /* already disconnected */ }
+  rec.mr = null; rec.dest = null; rec.startedAt = 0;
+}
+function recTick() {
+  const el = $("recTime"); if (!el || !rec.startedAt) return;
+  const s = Math.max(0, Math.floor((performance.now() - rec.startedAt) / 1000));
+  el.textContent = `● ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function renderRec() {
+  const b = $("recBtn"), t = $("recTime"), on = recording();
+  if (b) {
+    b.disabled = !app.running && !on;
+    b.setAttribute("aria-pressed", String(on));
+    b.querySelector(".lbl").textContent = on ? "Stop" : "Record";
+    b.title = on ? "Stop recording and save the file"
+      : app.running ? "Record the processed sound to a file" : "Press Start first, then record";
+  }
+  if (t) { t.hidden = !on; if (on && !t.textContent) t.textContent = "● 0:00"; }
+}
 
 /* ---------- My radio ---------- */
 /** The input for a radio: the first input whose name matches, in order of the radio's patterns. */
@@ -541,6 +621,7 @@ function render() {
   $("sLamp").classList.toggle("on", app.running);
   $("vol").value = String(Math.round(app.gain * 100));
   $("volVal").textContent = `${Math.round(app.gain * 100)}%`;
+  renderRec();
 }
 
 function drawMeters() {
@@ -792,6 +873,7 @@ async function setup() {
     if (app.running) { stop(); start(); }
   });
   $("power").addEventListener("click", () => (app.running ? stop() : start()));
+  $("recBtn").addEventListener("click", () => (recording() ? stopRec() : startRec()));
   $("quit").addEventListener("click", async (e) => {
     e.preventDefault();
     stop();

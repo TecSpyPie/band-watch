@@ -1,5 +1,8 @@
 # What's new
 
+## 1.46.1 (3 Dec 2026)
+- **ClearRX 1.6.3: record what you're hearing.** ClearRX now has a **Record** button next to Start. Press Start, then Record, and it saves the processed sound — after the effects, at the volume you've set — to a file in your Downloads, named with the date and time (for example `ClearRX-2026-12-03-091205.webm`). A red dot and a running timer show while it's recording; press **Stop** (the same button) or press Start to finish and save. It records only what ClearRX is playing, and the file is made in the window: nothing is sent anywhere. Handy for keeping a clean copy of a weak DX catch, a net or an SSTV pass. New tests cover it.
+
 ## 1.46.0 (2 Dec 2026)
 - **Band outlook: next 12 hours.** A new panel under the space weather forecast shows, hour by hour, which bands
   (160 m to 6 m) should be Open, Marginal or Closed from your locator, with the best band this hour, the highest usable

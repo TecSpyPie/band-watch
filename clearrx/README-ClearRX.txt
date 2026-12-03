@@ -1,4 +1,4 @@
-ClearRX by M3VRV & King Coder - radio audio processor (version 1.6.2)
+ClearRX by M3VRV & King Coder - radio audio processor (version 1.6.3)
 
 Install
   1. Unzip it into C:\BandWatch (the zip has its own ClearRX folder, so you get
@@ -16,6 +16,11 @@ Use
   - Press Start (allow the sound input the first time), then pick a preset:
     SSB voice, Weak DX, CW, AM broadcast, or Off. A preset sets the modules below
     (and the graphic EQ's curve).
+  - Record: press Start first, then press Record to save the processed sound (after
+    the effects, at the volume you've set) to a file in your Downloads, named with
+    the date and time (for example ClearRX-2026-12-03-091205.webm). A red dot and a
+    timer show while it's recording; press Stop (the same button), or press Start, to
+    finish and save. It records only what ClearRX is playing; nothing is sent anywhere.
   - The effects rack: each stage is a module card with an on/off switch, its
     controls, a Reset button and up/down arrows. The sound goes through the modules
     from the top to the bottom, so the order matters: use the arrows to move a
