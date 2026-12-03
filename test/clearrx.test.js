@@ -216,3 +216,36 @@ test("PC sound: says how to set up a virtual cable, and says so plainly when the
   await page.click("#power");
   assert.deepEqual(errors, []);
 });
+
+test("ClearRX record: captures the processed sound and saves a date-stamped file", { skip, timeout: 40000 }, async () => {
+  const page = await (await browser.newContext({ viewport: { width: 1000, height: 900 } })).newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto(base + "/");
+  await page.waitForSelector("#recBtn");
+  assert.equal(await page.isDisabled("#recBtn"), true, "can't record before Start");
+
+  await page.click("#power");
+  await page.waitForFunction(() => app.running, null, { timeout: 10000 });
+  await page.waitForFunction(() => app.meter.outPeak > -90, null, { timeout: 10000 });
+  assert.equal(await page.isDisabled("#recBtn"), false, "record turns on once the sound is running");
+
+  // Start recording: the button becomes Stop and the timer shows
+  await page.click("#recBtn");
+  await page.waitForFunction(() => document.querySelector("#recBtn").getAttribute("aria-pressed") === "true");
+  assert.equal(await page.textContent("#recBtn"), "Stop");
+  assert.equal(await page.isVisible("#recTime"), true);
+  await page.waitForTimeout(1500); // gather a couple of one-second slices
+
+  // Stop: it saves a file with a tidy ClearRX date-and-time name, and goes back to idle
+  const dl = page.waitForEvent("download", { timeout: 10000 });
+  await page.click("#recBtn");
+  const download = await dl;
+  assert.match(download.suggestedFilename(), /^ClearRX-\d{4}-\d{2}-\d{2}-\d{6}\.(webm|ogg|m4a)$/);
+  assert.match(await page.textContent("#status"), /Saved your recording/);
+  await page.waitForFunction(() => document.querySelector("#recBtn").getAttribute("aria-pressed") === "false");
+  assert.equal(await page.isVisible("#recTime"), false);
+
+  assert.deepEqual(errors, []);
+});

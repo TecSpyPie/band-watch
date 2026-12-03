@@ -232,3 +232,13 @@ a { color: #8fe9f7; }
 #scope3dCv { display: block; width: 100%; height: 240px; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 520px) { .scope3d { margin-left: 0; } #scope3dCv { height: 200px; } }
+
+/* Record button (a red dot) and its running timer */
+.tool.rec svg circle { fill: #e5484d; stroke: #e5484d; }
+.tool.rec:disabled { opacity: .45; cursor: default; }
+.tool.rec[aria-pressed="true"] { background: rgba(229,72,77,.14); border-color: rgba(229,72,77,.55); }
+.tool.rec[aria-pressed="true"] svg circle { fill: #ff5a5f; stroke: #ff5a5f; filter: drop-shadow(0 0 5px rgba(255,90,95,.7)); animation: recpulse 1.1s ease-in-out infinite; }
+@keyframes recpulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.rectime { align-self: center; font: 600 13px/1 ui-monospace, Consolas, monospace; color: #ff6b6f; padding: 0 4px; white-space: nowrap; }
+.rectime[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tool.rec[aria-pressed="true"] svg circle { animation: none; } }
