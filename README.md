@@ -30,6 +30,7 @@ PSK Reporter spots and NOAA solar data. Free to use, free to share (MIT licence)
 - **Malahit DSP2:** tuned over its Malahit CAT USB port (Kenwood TS-480 commands), 10 kHz to 2 GHz
 - Decoders for FT8, FT4, WSPR and CW (Morse), with a results window
 - **POTA:** live park activators on a list, the map and the scope, with alerts
+- **DX cluster:** who's being spotted around the world right now (from HamQTH.com), with click to tune and log
 - **Radio panel:** the front of a transceiver on screen: big frequency display, live S-meter, close-up spectrum and waterfall, band
   and mode keys and a tuning knob; pop it out into its own window; your radio follows
 - **Shortwave stations on air:** what's broadcasting right now from the EiBi schedule; click one to tune your radio
@@ -147,7 +148,7 @@ HamShack and ClearRX are free and open source, and always will be.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Data: spots from [PSK Reporter](https://pskreporter.info), park activators from [POTA](https://pota.app), shortwave schedules from [EiBi](http://www.eibispace.de/) (Eike Bierwirth), solar and
+MIT, see [LICENSE](LICENSE). Data: spots from [PSK Reporter](https://pskreporter.info), park activators from [POTA](https://pota.app), DX cluster spots provided by [HamQTH.com](https://www.hamqth.com), shortwave schedules from [EiBi](http://www.eibispace.de/) (Eike Bierwirth), solar and
 space weather from [NOAA SWPC](https://www.swpc.noaa.gov), satellite orbits from [CelesTrak](https://celestrak.org)
 (worked out with [satellite.js](https://github.com/shashwatak/satellite-js), MIT), world map outline from [Natural Earth](https://www.naturalearthdata.com/) (110m land, public domain).
 

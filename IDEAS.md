@@ -5,6 +5,19 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **3 Dec 2026: DX cluster spots.** Next on the list. Source: HamQTH.com's `GET /api/v2/spots`. Its developer page
+  (hamqth.com/developers.php, read 3 Dec 2026) says the API is free for other programs, with no keys; it asks that the
+  program says where the data comes from ("Data provided by HamQTH.com", shown under the panel, in the help and the
+  README) and asks no more often than every 15 seconds (both servers keep one answer a minute for everybody, and
+  the last spots marked "stale" if HamQTH is down). No login, no account. Why this way: it needs no telnet node or
+  callsign login (cluster nodes each have their own rules), and HamQTH tidies the spots already (band, mode,
+  country, continent, LoTW). The page folds the same station spotted again within 1 kHz into one row and lists who
+  spotted it. Files: `public/js/dxc-data.js` (tidy, merge, filters, modes; tested in `test/dxc.test.js`; `server.js`
+  uses its `tidy`), `desktop/dxc.go` (the same in Go, `desktop/dxc_test.go`), `public/js/dxc.js` (the panel), API
+  tests in `test/api.test.js` (both servers) and browser tests "DX cluster…". Also in: the section's own window,
+  settings profiles (`bw-dxc`). **Also on this night:** `ideas` was started fresh from main (1.46.0 already holds
+  the earlier ideas). Ideas for later: DX spots on the map (HamQTH's `include=locations` gives a 4-character
+  locator for each station), a "new DXCC" alert using the logbook, and RBN (`/api/v2/rbn`) for "who hears my CQ".
 - **29 Nov 2026: band outlook for the next 12 hours.** Next on the list (a propagation forecast chart). A new panel
   under the space weather forecast: bands down the side, the next 12 UTC hours along the top, each square Open,
   Marginal or Closed with the reason when you rest on it, a **Spots now** column from the live spots to compare, the
@@ -48,12 +61,11 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. DX cluster spots (only from a source whose terms allow it).
-2. Club Log / LoTW ADIF upload helper (no passwords stored).
-3. Small fixes and polish. Browser tests failing in a cloud session on `ideas` (29 Nov), besides the three known
+1. Club Log / LoTW ADIF upload helper (no passwords stored).
+2. Small fixes and polish. Browser tests failing in a cloud session on `ideas` (29 Nov), besides the three known
    ones: "band selection drives the map" (0 spots instead of 41), "large text on a phone" (scrolls sideways by
    81px), "UK band plan chart", "RTL-SDR settings" and "FT4 decoder" (expect settings saved before newer options
    such as the attenuator were added), "parks on the air" (times out), "Digital voice add-on" (checks commands
    sent), and "band activity frequencies… tune the receiver" (an outside page blocked by the cloud network; fails
    on main too). "display options" passes now. Worth a night of its own.
-4. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).
+3. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).

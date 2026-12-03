@@ -390,6 +390,8 @@ function drawScope() {
 
   // Parks and summits on the air at their frequencies
   if (typeof xotaScopeMarks === "function") xotaScopeMarks(g, lo, hi, fx, TOP + 30, cssColor("--pota") || "#2e8b57");
+  // DX cluster spots, just below them
+  if (typeof dxcScopeMarks === "function") dxcScopeMarks(g, lo, hi, fx, TOP + 42, cssColor("--dxc") || "#8a5cc2");
 
   // Band plan strip
   for (const [type, a, b] of SEG[cur.b]) {
