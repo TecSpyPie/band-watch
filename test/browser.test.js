@@ -45,6 +45,7 @@ const SUN = {
 
 /** The fake PSK Reporter, NOAA and QRZ the server talks to during these tests. */
 const XOTA = require("./fixtures/xota.js");
+const DXC = require("./fixtures/dxc.js");
 const { eibiFile } = require("./fixtures/eibi.js");
 
 function upstreamHandler(kind, url, body) {
@@ -59,6 +60,7 @@ function upstreamHandler(kind, url, body) {
   if (kind === "update") return { tag_name: feed.latestTag || "v99.1.0", html_url: "https://github.com/TecSpyPie/band-watch/releases/tag/v99.1.0", assets: [] };
   if (kind === "eibi") return eibiFile(url);
   if (kind === "contest") return `<rss><channel><item><title>CQ WW DX Contest, CW</title><link>https://www.contestcalendar.com/contestdetails.php?ref=1</link><description>0000Z, Nov 28 to 2400Z, Nov 29</description></item></channel></rss>`;
+  if (kind === "hamqth") return feed.hamqthDown ? { status: 503 } : DXC.hamqthSpots();
   if (kind === "pota") return feed.potaDown ? { status: 503 } : (feed.pota ? feed.pota() : XOTA.potaRows());
   if (kind === "qrz") {
     const q = url.searchParams;
@@ -2642,6 +2644,45 @@ test("parks on the air: says so when the feed is down", { skip }, async (t) => {
   const { page } = await openPage(t, { potaDown: true });
   await page.waitForFunction(() => /Couldn't reach POTA/.test(document.getElementById("xtNote").textContent));
   assert.equal(await page.locator("#xtList .xtrow").count(), 0);
+});
+
+test("DX cluster: HamQTH spots listed once each, filtered, click to tune and log, credit shown", { skip }, async (t) => {
+  const { page, errors } = await openPage(t);
+  await page.waitForFunction(() => document.querySelectorAll("#dxList .dxrow").length === 3);
+  const rows = await page.$$eval("#dxList .dxrow", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()));
+  assert.match(rows[0], /^A71EM 28,003\.6 kHz CW Qatar, Asia LoTW Log 2 min ago · spotted by W3LPL, DL1ABC · Heard in MD$/);
+  assert.match(rows[1], /^VK9XX 14,195 kHz Phone Christmas Island, Oceania Log/);
+  assert.match(rows[2], /^ZL2DX 7,074 kHz Data New Zealand, Oceania LoTW Log .*FT4 calling JA/);
+  assert.match(await page.textContent("#dxNote"), /3 of 3 spots\. Updated every minute/);
+  assert.match(await page.textContent("#secDxc .dxcredit"), /Data provided by HamQTH\.com/);
+  assert.equal(await page.getAttribute("#secDxc .dxcredit a", "href"), "https://www.hamqth.com/");
+
+  // Filters, remembered
+  await page.selectOption("#dxCont", "OC");
+  await page.selectOption("#dxMode", "ssb");
+  assert.deepEqual(await page.$$eval("#dxList .dxcall a, #dxList .dxcall", (els) => [...new Set(els.map((e) => e.textContent.trim()))]), ["VK9XX"]);
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("bw-dxc"))), { band: "all", mode: "ssb", cont: "OC", onScope: true });
+
+  // Tune: phone on 20 m is upper sideband; data in USB; CW in CW
+  await page.click("#dxList .dxtune");
+  assert.equal(await page.evaluate(() => `${listen.kHz} ${listen.mode}`), "14195 usb");
+  await page.selectOption("#dxCont", "all");
+  await page.selectOption("#dxMode", "all");
+  await page.click('#dxList .dxtune >> text="28,003.6 kHz CW"');
+  assert.equal(await page.evaluate(() => `${listen.kHz} ${listen.mode}`), "28003.6 cw");
+
+  // Log fills in the form: FT4 from the comment
+  await page.click('#dxList .dxrow:has-text("ZL2DX") .dxlog');
+  assert.equal(await page.inputValue("#lgCall"), "ZL2DX");
+  assert.equal(await page.inputValue("#lgMode"), "FT4");
+  assert.equal(await page.inputValue("#lgKHz"), "7074");
+  assert.deepEqual(errors, []);
+});
+
+test("DX cluster: says so when HamQTH can't be reached", { skip }, async (t) => {
+  const { page } = await openPage(t, { hamqthDown: true });
+  await page.waitForFunction(() => /Couldn't reach HamQTH's DX cluster/.test(document.getElementById("dxNote").textContent));
+  assert.equal(await page.locator("#dxList .dxrow").count(), 0);
 });
 
 test("logbook: Send to QRZ checks the key, sends each contact once, and can send new ones as they're logged", { skip }, async (t) => {

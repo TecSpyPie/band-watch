@@ -45,6 +45,7 @@ type Config struct {
 	QrzURL       string // https://xmldata.qrz.com/xml/current/
 	QrzLogURL    string // https://logbook.qrz.com/api
 	PotaURL      string // https://api.pota.app/spot/activator
+	HamqthURL    string // https://www.hamqth.com/api/v2/spots (DX cluster spots)
 	EibiURL      string // http://www.eibispace.de/dx/
 	ContestURL   string // https://www.contestcalendar.com/calendar.rss (WA7BNM Contest Calendar)
 	UpdateURL    string // GitHub's latest-release API for HamShack
@@ -64,6 +65,7 @@ func defaultConfig() Config {
 		QrzURL:     "https://xmldata.qrz.com/xml/current/",
 		QrzLogURL:  "https://logbook.qrz.com/api",
 		PotaURL:    "https://api.pota.app/spot/activator",
+		HamqthURL:  "https://www.hamqth.com/api/v2/spots",
 		EibiURL:    "http://www.eibispace.de/dx/",
 		ContestURL: "https://www.contestcalendar.com/calendar.rss",
 		UpdateURL:  releasesAPI,
@@ -306,6 +308,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case p == "/api/xota":
 		data, err = s.getXota()
+	case p == "/api/dxspots":
+		data, err = s.getDxSpots()
 	case p == "/api/eibi":
 		d, e := s.getEibi()
 		if e != nil {

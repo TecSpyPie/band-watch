@@ -45,6 +45,7 @@ const SUN = {
 };
 
 const XOTA = require("./fixtures/xota.js");
+const DXC = require("./fixtures/dxc.js");
 const { eibiFile } = require("./fixtures/eibi.js");
 const Eibi = require("../public/js/eibi-data.js");
 
@@ -73,6 +74,7 @@ function handle(kind, url, body, req) {
 </channel></rss>`;
   if (kind === "eibi") return up.eibiDown ? { status: 503 } : eibiFile(url, up.eibiMissing || []);
   if (kind === "pota") return up.potaDown ? { status: 503 } : XOTA.potaRows();
+  if (kind === "hamqth") return up.hamqthDown ? { status: 503 } : DXC.hamqthSpots();
   if (kind === "sota") return up.sotaDown ? new Error("down") : XOTA.sotaRows();
   if (kind === "update") return up.updateDown ? { status: 503 } : { tag_name: up.latestTag || "v99.1.0", html_url: "https://github.com/TecSpyPie/band-watch/releases/tag/v99.1.0", assets: [] };
   if (kind === "psk") return up.psk;
@@ -893,6 +895,39 @@ test("GET /api/xota: POTA down is a 502", async () => {
   up.potaDown = true;
   const r = await get("/api/xota");
   assert.equal(r.status, 502);
+});
+
+test("GET /api/dxspots: HamQTH's DX cluster, tidied, newest first, one request a minute for everybody", async () => {
+  const r = await get("/api/dxspots");
+  assert.equal(r.status, 200);
+  const d = JSON.parse(r.body);
+  assert.equal(d.source, "HamQTH.com");
+  assert.deepEqual(d.spots.map((x) => `${x.call} ${x.kHz} ${x.mode} ${x.cont}`), [
+    "A71EM 28003.6 CW AS", "VK9XX 14195 SSB OC", "A71EM 28003.9 CW AS", "ZL2DX 7074 DIGI OC",
+  ]);
+  const a = d.spots[0];
+  assert.equal(a.by, "W3LPL");
+  assert.equal(a.country, "Qatar");
+  assert.equal(a.lotw, true);
+  assert.equal(a.note, "Heard in MD");
+  assert.match(a.time, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.000Z$/);
+  const asked = upstream.calls.filter((u) => u.includes("/hamqth/"));
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /\/hamqth\/api\/v2\/spots\?limit=200$/);
+  await get("/api/dxspots");
+  assert.equal(upstream.calls.filter((u) => u.includes("/hamqth/")).length, 1, "second request from the cache");
+  await srv.advance(61 * 1000);
+  up.hamqthDown = true;
+  const old = JSON.parse((await get("/api/dxspots")).body);
+  assert.equal(old.stale, true, "HamQTH down after a good answer: the last spots, marked stale");
+  assert.equal(old.spots.length, 4);
+});
+
+test("GET /api/dxspots: HamQTH down with nothing kept is a 502", async () => {
+  up.hamqthDown = true;
+  const r = await get("/api/dxspots");
+  assert.equal(r.status, 502);
+  assert.doesNotMatch(r.body, /127\.0\.0\.1|503/);
 });
 
 test("GET /api/contests: the WA7BNM calendar, labelled, only its own links, cached for browsers", async () => {

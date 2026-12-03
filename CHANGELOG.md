@@ -1,5 +1,16 @@
 # What's new
 
+## Next (not released)
+- **DX cluster.** A new panel under Parks on the air shows the newest DX cluster spots from around the world: the
+  callsign, frequency and mode, the country and continent, who spotted it, how long ago and their comment. The same
+  station spotted by several people shows once. Filter by band, mode (CW, Phone, Data) and where the DX station is;
+  click a frequency to tune there, **Log** to fill in the logbook (FT4, RTTY and so on from the comment), and **Show
+  on the band scope** to see each spot as a flag on the scope. A **LoTW** tag shows who uses Logbook of The World,
+  and **✓ worked** who is already in your log. Data provided by HamQTH.com, whose API is free for other programs;
+  HamShack asks it at most once a minute for everybody, and keeps the last spots if it can't be reached. Receive
+  only: nothing is posted to the cluster. New `GET /api/dxspots` in both the Node and the Windows server, new
+  `public/js/dxc-data.js` and `public/js/dxc.js`, with tests.
+
 ## 1.46.1 (3 Dec 2026)
 - **ClearRX 1.6.3: record what you're hearing.** ClearRX now has a **Record** button next to Start. Press Start, then Record, and it saves the processed sound — after the effects, at the volume you've set — to a file in your Downloads, named with the date and time (for example `ClearRX-2026-12-03-091205.webm`). A red dot and a running timer show while it's recording; press **Stop** (the same button) or press Start to finish and save. It records only what ClearRX is playing, and the file is made in the window: nothing is sent anywhere. Handy for keeping a clean copy of a weak DX catch, a net or an SSTV pass. New tests cover it.
 - **ClearRX has its own installer.** A new `ClearRX-Setup.exe` installs ClearRX on its own — no HamShack — to `C:\BandWatch\ClearRX`, with its own desktop and Start menu shortcut and a Settings > Apps entry, and no administrator rights. Run it and answer Yes; your ClearRX settings are kept when you update. The `ClearRX-Windows.zip` (unzip and run, no install) and the combined `BandWatch-ClearRX-Setup.exe` are still there, so you can pick whichever suits. With tests.
