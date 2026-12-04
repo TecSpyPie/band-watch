@@ -23,6 +23,8 @@ const SDR_DEFAULTS = {
   device: 0, autoStart: false, exePath: "", reconnect: true,
   dongle: "v4", rate: SdrDsp.IN_RATE, widths: { ...SdrDsp.DEFAULT_WIDTH }, squelch: null, agcSpeed: "normal", deemph: 50,
   att: 0, // attenuator, dB: takes this much off the RF gain (Off, 10, 20, 30)
+  preamp: 0, // AF boost in dB (0 = off): lifts weak audio, with a soft limiter so it never clips
+  weakSignal: false, // one-tap: force the tuner's top RF gain for weak DX (receive-only)
 };
 const RTL_ATTS = [0, 10, 20, 30];
 
@@ -98,6 +100,8 @@ function loadSdr() {
       if (SdrDsp.AGC_DECAY[s.agcSpeed]) sdr.agcSpeed = s.agcSpeed;
       if (s.deemph === 50 || s.deemph === 75) sdr.deemph = s.deemph;
       if (RTL_ATTS.includes(s.att)) sdr.att = s.att;
+      if (Number.isFinite(s.preamp)) sdr.preamp = Math.max(0, Math.min(24, s.preamp));
+      sdr.weakSignal = s.weakSignal === true;
     }
   } catch { /* defaults */ }
 }
@@ -117,6 +121,8 @@ function sdrSet(key, value) {
     case "rtlAgc": sdrCommand(0x08, sdr.rtlAgc ? 1 : 0); break;
     case "audioAgc": if (sdr.demod) sdr.demod.autoGain = sdr.audioAgc; break;
     case "volume": if (sdr.demod) sdr.demod.volume = (sdr.volume / 100) * 1.5; break;
+    case "preamp": if (sdr.preampNode) sdr.preampNode.gain.value = Preamp.preampLin(sdr.preamp); break;
+    case "weakSignal": sdrApplyGain(); if (typeof renderPanel === "function") renderPanel(); break;
     case "widths": case "squelch": case "agcSpeed": case "deemph": sdrConfigure(); break;
     case "rate":
       if (sdr.running) {
@@ -235,7 +241,8 @@ function sdrCommand(cmd, value) {
 const sdrMode = (m) => (SdrDsp.MODES.includes(m) ? m : "usb");
 
 function sdrApplyGain() {
-  const gain = rtlAttGain(sdr.gain, sdr.att);
+  // Weak-signal forces the tuner's top gain; otherwise the user's choice (−1 = the tuner's own auto gain).
+  const gain = Preamp.rfGain(sdr.weakSignal, rtlAttGain(sdr.gain, sdr.att), RTL_GAINS[RTL_GAINS.length - 1]);
   if (gain < 0) {
     sdrCommand(0x03, 0); // tuner automatic gain
   } else {
@@ -295,7 +302,15 @@ async function sdrStart() {
     sdr.ctx = new W.AudioContext({ sampleRate: SdrDsp.AUDIO_RATE });
     await sdr.ctx.audioWorklet.addModule(new URL("/js/sdr-worklet.js?v=1.8.0", location.href).href);
     sdr.node = new W.AudioWorkletNode(sdr.ctx, "bw-sdr-player", { outputChannelCount: [2] });
-    sdr.node.connect(sdr.ctx.destination);
+    // AF preamp: a boost with a soft limiter, so a weak signal can be lifted without clipping or blasting.
+    sdr.preampNode = sdr.ctx.createGain();
+    sdr.preampNode.gain.value = Preamp.preampLin(sdr.preamp);
+    sdr.limiterNode = sdr.ctx.createWaveShaper();
+    sdr.limiterNode.curve = Preamp.limiterCurve(1024);
+    sdr.limiterNode.oversample = "4x";
+    sdr.node.connect(sdr.preampNode);
+    sdr.preampNode.connect(sdr.limiterNode);
+    sdr.limiterNode.connect(sdr.ctx.destination);
     if (sdr.ctx.state === "suspended") await sdr.ctx.resume().catch(() => {});
   } catch (err) {
     sdrStop(`Your browser couldn't start the sound (${err.message}).`);
@@ -692,6 +707,9 @@ function renderSdr() {
     if ($(id) && document.activeElement !== $(id)) $(id).value = sdr[key];
   }
   for (const id of ["rtlGain", "optRtlGain"]) if ($(id)) $(id).innerHTML = gains;
+  if ($("rtlPreamp") && document.activeElement !== $("rtlPreamp")) $("rtlPreamp").value = String(sdr.preamp);
+  if ($("rtlPreampVal")) $("rtlPreampVal").textContent = sdr.preamp ? `+${sdr.preamp} dB` : "Off";
+  if ($("rtlWeak")) $("rtlWeak").checked = sdr.weakSignal;
   for (const id of ["rtlAtt", "pnAtt"]) if ($(id)) $(id).value = String(sdr.att);
   for (const [id, key] of [["rtlBias", "bias"], ["optRtlBias", "bias"], ["optRtlAgc", "rtlAgc"], ["optRtlAudioAgc", "audioAgc"], ["optRtlAuto", "autoLevel"]]) {
     if ($(id)) $(id).checked = sdr[key];
@@ -749,6 +767,8 @@ function setupSdr() {
   }
   for (const id of ["rtlBias", "optRtlBias"]) on(id, "change", () => sdrSet("bias", $(id).checked));
   on("rtlVol", "input", () => sdrSet("volume", Number($("rtlVol").value)));
+  on("rtlPreamp", "input", () => sdrSet("preamp", Number($("rtlPreamp").value)));
+  on("rtlWeak", "change", () => sdrSet("weakSignal", $("rtlWeak").checked));
   on("optRtlAgc", "change", () => sdrSet("rtlAgc", $("optRtlAgc").checked));
   on("optRtlAudioAgc", "change", () => sdrSet("audioAgc", $("optRtlAudioAgc").checked));
   on("optRtlAuto", "change", () => sdrSet("autoLevel", $("optRtlAuto").checked));
