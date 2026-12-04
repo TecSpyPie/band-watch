@@ -1608,7 +1608,7 @@ test("RTL-SDR settings: test connection, all settings kept in step with Listen a
   assert.equal(await page.isChecked("#optRtlAudioAgc"), true);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("bw-sdr")));
   assert.deepEqual(saved, { addr: `localhost:${fake.port}`, gain: -1, ppm: 0, bias: false, volume: 70, rtlAgc: false, audioAgc: true, autoLevel: true, range: 60, speed: "normal", device: 0, autoStart: false, exePath: "", reconnect: true,
-    dongle: "v4", rate: 960000, widths: { usb: 2700, lsb: 2700, cw: 500, am: 6000, fm: 12000 }, squelch: null, agcSpeed: "normal", deemph: 50 });
+    dongle: "v4", rate: 960000, widths: { usb: 2700, lsb: 2700, cw: 500, am: 6000, fm: 12000 }, squelch: null, agcSpeed: "normal", deemph: 50, att: 0, preamp: 0, weakSignal: false });
   // saved in profiles too
   assert.ok(await page.evaluate(() => PROFILE_KEYS.includes("bw-sdr")));
   await page.keyboard.press("Escape");
