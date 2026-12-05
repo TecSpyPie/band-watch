@@ -1,6 +1,15 @@
 # What's new
 
 ## Next (not released)
+- **Upload to LoTW and Club Log, without a password.** Under the logbook buttons, **Upload to LoTW and Club Log**
+  saves a file of just the contacts you haven't sent yet, shows the steps (TQSL for LoTW, the Upload page on
+  clublog.org), and **I've uploaded them** marks them as sent so they aren't put in the next file. The log shows
+  **LoTW** or **Club Log** next to each contact that has gone. **Load LoTW report** reads the report file you download
+  from LoTW and marks the confirmed contacts **LoTW ✓** (Import ADIF spots a LoTW report too, and doesn't add it as
+  contacts). HamShack never signs in to LoTW or Club Log and never asks for a password. Changing a contact's call,
+  band, mode or time makes it "not sent" again. The marks go into ADIF exports (LOTW_QSL_SENT, CLUBLOG_QSO_UPLOAD_STATUS
+  and so on) and come back on import. New `public/js/upload-data.js` and `public/js/upload.js`, with tests. No server
+  change.
 - **DX cluster.** A new panel under Parks on the air shows the newest DX cluster spots from around the world: the
   callsign, frequency and mode, the country and continent, who spotted it, how long ago and their comment. The same
   station spotted by several people shows once. Filter by band, mode (CW, Phone, Data) and where the DX station is;
