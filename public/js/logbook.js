@@ -1,6 +1,6 @@
 /* Logbook: contacts kept in this browser, logged by hand or with one click from a decode, a POTA
    activator or a callsign lookup. Exports and imports ADIF for LoTW, eQSL, QRZ and other loggers,
-   and sends contacts straight to the user's QRZ logbook. */
+   sends contacts straight to the user's QRZ logbook, and helps upload to LoTW and Club Log (upload.js). */
 "use strict";
 
 const LOG_KEY = "bw-log";
@@ -93,7 +93,7 @@ function logSubmit(e) {
     name: $("lgName").value.trim().slice(0, 60), qth: $("lgQth").value.trim().slice(0, 60),
     ref: $("lgRef").value.trim().toUpperCase().slice(0, 24), note: $("lgNote").value.trim().slice(0, 200),
   };
-  if (log.editing) log.qsos = log.qsos.map((x) => (x.id === log.editing ? (x.qrz ? { ...q, qrz: x.qrz } : q) : x));
+  if (log.editing) log.qsos = log.qsos.map((x) => (x.id === log.editing ? keepSentMarks(x, q) : x));
   else log.qsos.unshift(q);
   const isNew = !log.editing;
   log.qsos.sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
@@ -149,6 +149,15 @@ function logAddQso(f) {
   return q;
 }
 
+/** After an edit, keep where the contact was sent (QRZ, LoTW, Club Log), unless the call, band, mode or time
+ *  changed: then LoTW and Club Log need it again, so it shows as new in the upload helper. */
+function keepSentMarks(old, q) {
+  const out = { ...q };
+  if (old.qrz) out.qrz = old.qrz;
+  if (!LogUpload.keyChanged(old, q)) for (const k of ["lotwS", "lotwR", "clS"]) if (old[k]) out[k] = old[k];
+  return out;
+}
+
 function logEdit(id) {
   const q = log.qsos.find((x) => x.id === id);
   if (!q) return;
@@ -182,7 +191,7 @@ function renderLog() {
   const rows = s ? log.qsos.filter((q) => [q.call, q.grid, q.ref, q.name, q.qth, q.band, q.mode].some((v) => String(v || "").toUpperCase().includes(s))) : log.qsos;
   tb.innerHTML = rows.slice(0, 100).map((q) => `<tr>
       <td>${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6)} ${q.time.slice(0, 2)}:${q.time.slice(2)}</td>
-      <td>${callLink(q.call)}${q.qrz ? ' <span class="qrzsent" title="Sent to your QRZ logbook">QRZ ✓</span>' : ""}</td><td>${esc(q.band || "")}</td><td>${Number(q.kHz).toLocaleString()}</td><td>${esc(q.mode)}</td>
+      <td>${callLink(q.call)}${q.qrz ? ' <span class="qrzsent" title="Sent to your QRZ logbook">QRZ ✓</span>' : ""}${q.lotwR ? ' <span class="qrzsent lotwok" title="Confirmed on LoTW">LoTW ✓</span>' : q.lotwS ? ' <span class="qrzsent" title="Sent to LoTW, not confirmed yet">LoTW</span>' : ""}${q.clS ? ' <span class="qrzsent" title="Sent to Club Log">Club Log</span>' : ""}</td><td>${esc(q.band || "")}</td><td>${Number(q.kHz).toLocaleString()}</td><td>${esc(q.mode)}</td>
       <td>${esc(q.rstS || "")}${q.rstR ? ` / ${esc(q.rstR)}` : ""}</td><td>${esc(q.grid || "")}</td>
       <td>${esc([q.name, q.ref, q.note].filter(Boolean).join(" · "))}</td>
       <td class="lgact"><button type="button" class="linkbtn" data-edit="${esc(q.id)}">Edit</button>
@@ -191,6 +200,7 @@ function renderLog() {
   const calls = new Set(log.qsos.map((q) => baseCall(q.call)));
   const grids = new Set(log.qsos.map((q) => String(q.grid || "").slice(0, 4)).filter(Boolean));
   renderQrzLog();
+  if (typeof renderUpload === "function") renderUpload();
   $("lgCount").textContent = log.qsos.length
     ? `${log.qsos.length} contact${log.qsos.length === 1 ? "" : "s"}, ${calls.size} station${calls.size === 1 ? "" : "s"}, ${grids.size} grid square${grids.size === 1 ? "" : "s"}${rows.length < log.qsos.length ? ` (${rows.length} shown)` : ""}`
     : "";
@@ -223,38 +233,18 @@ function adifRecord(q) {
       adifField("NAME", q.name), adifField("QTH", q.qth),
       q.ref && sota ? adifField("SOTA_REF", q.ref) : "",
       q.ref && !sota ? adifField("SIG", "POTA") + adifField("SIG_INFO", q.ref) + adifField("POTA_REF", q.ref) : "",
-      adifField("COMMENT", q.note), adifField("STATION_CALLSIGN", app.myCall || ""), adifField("MY_GRIDSQUARE", ($("grid") && $("grid").value) || ""),
+      adifField("COMMENT", q.note), LogUpload.statusToAdif(q).map(([k, v]) => adifField(k, v)).join(""),
+      adifField("STATION_CALLSIGN", app.myCall || ""), adifField("MY_GRIDSQUARE", ($("grid") && $("grid").value) || ""),
       "<EOR>",
     ].join("");
 }
 
 /** Read an ADIF (.adi) file into contacts. Lengths are in bytes, as ADIF says. */
 function fromAdif(text) {
-  const bytes = new TextEncoder().encode(text);
-  const dec = new TextDecoder();
-  const out = [];
-  let rec = {};
-  let i = 0;
-  const eoh = text.search(/<eoh>/i);
-  if (eoh >= 0) i = new TextEncoder().encode(text.slice(0, eoh + 5)).length;
-  while (i < bytes.length) {
-    const lt = bytes.indexOf(60, i); // <
-    if (lt < 0) break;
-    const gt = bytes.indexOf(62, lt); // >
-    if (gt < 0) break;
-    const tag = dec.decode(bytes.slice(lt + 1, gt));
-    i = gt + 1;
-    if (/^eor$/i.test(tag)) {
-      if (rec.CALL) out.push(rec);
-      rec = {};
-      continue;
-    }
-    const m = /^([^:]+):(\d+)/.exec(tag);
-    if (!m) continue;
-    const len = Number(m[2]);
-    rec[m[1].toUpperCase()] = dec.decode(bytes.slice(i, i + len)).trim();
-    i += len;
-  }
+  return adifToQsos(LogUpload.parseAdif(text));
+}
+
+function adifToQsos(out) {
   return out.map((r) => {
     const kHz = r.FREQ ? Math.round(Number(r.FREQ) * 1000 * 100) / 100 : null;
     const mode = (r.SUBMODE && LOG_MODES.includes(r.SUBMODE.toUpperCase()) ? r.SUBMODE : r.MODE || "").toUpperCase();
@@ -265,6 +255,7 @@ function fromAdif(text) {
       rstS: r.RST_SENT || "", rstR: r.RST_RCVD || "", grid: (r.GRIDSQUARE || "").slice(0, 4).toUpperCase() + (r.GRIDSQUARE || "").slice(4, 6).toLowerCase(),
       name: r.NAME || "", qth: r.QTH || "", ref: (r.SOTA_REF || r.POTA_REF || (r.SIG === "POTA" ? r.SIG_INFO : "") || "").toUpperCase(),
       note: r.COMMENT || r.NOTES || "",
+      ...LogUpload.statusFromAdif(r),
     };
   }).filter((q) => /^\d{8}$/.test(q.date) && /^\d{4}$/.test(q.time));
 }
@@ -285,7 +276,10 @@ function logExport() {
 async function logImport(file) {
   if (!file) return;
   const text = await file.text();
-  const got = fromAdif(text);
+  const recs = LogUpload.parseAdif(text);
+  // A LoTW report isn't a log to add: it says which contacts LoTW has confirmed.
+  if (LogUpload.isLotwReport(recs)) { uploadLotwReport(recs, file.name); return; }
+  const got = adifToQsos(recs);
   const have = new Set(log.qsos.map((q) => `${baseCall(q.call)}|${q.date}|${q.time}|${q.band}|${q.mode}`));
   const fresh = got.filter((q) => !have.has(`${baseCall(q.call)}|${q.date}|${q.time}|${q.band}|${q.mode}`));
   log.qsos.push(...fresh);
@@ -433,6 +427,7 @@ function setupLog() {
   $("lgImportBtn").addEventListener("click", () => $("lgImport").click());
   $("lgImport").addEventListener("change", () => { logImport($("lgImport").files[0]); $("lgImport").value = ""; });
   setupQrzLog();
+  if (typeof setupUpload === "function") setupUpload();
   $("lgNow").addEventListener("click", () => { $("lgKHz").value = listen.kHz; $("lgMode").value = logModeFromListen(); });
   $("lgRows").addEventListener("click", (e) => {
     const ed = e.target.closest("[data-edit]");

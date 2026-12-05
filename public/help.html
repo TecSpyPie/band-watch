@@ -523,6 +523,25 @@
       <li><b class="btn">Export ADIF</b> saves your log for LoTW, Club Log or another logger; <b class="btn">Import ADIF</b> loads one in.</li>
       <li><b class="btn">Send to QRZ</b>: paste your QRZ Logbook API key (on QRZ.com: Logbook → Settings) to send contacts to QRZ.</li>
     </ol>
+    <h3>Upload to LoTW and Club Log</h3>
+    <p>Open <b>Upload to LoTW and Club Log</b> under the logbook buttons. HamShack never signs in to LoTW or Club Log
+      and never asks for your password: it makes the file, and you upload it.</p>
+    <ol>
+      <li><b class="btn">Save new for LoTW</b> saves a file of just the contacts you haven't sent to LoTW yet.</li>
+      <li>Open <b>TQSL</b> (ARRL's free signing program), choose <b>Sign a log and upload it automatically to LoTW</b>,
+        pick that file and your Station Location.</li>
+      <li>Back in HamShack, click <b class="btn">I've uploaded them: mark as sent</b>. Next time, only newer contacts go
+        in the file. The log shows <b>LoTW</b> next to a contact that has been sent.</li>
+      <li>Club Log works the same way: <b class="btn">Save new for Club Log</b>, then upload the file on clublog.org
+        (Upload), then mark them as sent.</li>
+      <li>To see what's confirmed, download a report of your QSOs from the LoTW website (an .adi file) and click
+        <b class="btn">Load LoTW report</b> (or Import ADIF: HamShack knows it's a report and doesn't add it as new
+        contacts). Confirmed contacts show <b>LoTW ✓</b>.</li>
+      <li><b class="btn">Start again</b> marks every contact as not sent, if you want to send your whole log again.
+        Sending a contact twice does no harm: TQSL and Club Log skip ones they already have.</li>
+    </ol>
+    <p>If you change a contact's callsign, band, mode, date or time, it shows as not sent again, so the corrected one
+      goes in the next file.</p>
     <figure><img src="/help/logbook.webp" alt="The logbook with contacts and the ADIF buttons" loading="lazy"></figure>
     <p class="warn">The log is kept in this browser on this PC. Export ADIF now and then as a backup.</p>
   </section>
