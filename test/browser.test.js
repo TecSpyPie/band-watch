@@ -2739,6 +2739,97 @@ test("logbook: Send to QRZ checks the key, sends each contact once, and can send
   assert.deepEqual(errors, []);
 });
 
+test("logbook: upload helper saves new contacts for LoTW and Club Log, marks them sent, and reads a LoTW report", { skip }, async (t) => {
+  const { page, errors } = await openPage(t);
+  await page.fill("#mycall", "M3VRV");
+  await page.press("#mycall", "Enter");
+  await page.evaluate(() => {
+    log.qsos = [
+      { id: "q1", call: "G4ABC", date: "20261201", time: "1200", kHz: 14074, band: "20m", mode: "FT8", rstS: "-10", rstR: "-07", grid: "IO93", name: "", qth: "", ref: "", note: "" },
+      { id: "q2", call: "W1AW", date: "20261202", time: "2000", kHz: 14250, band: "20m", mode: "SSB", rstS: "59", rstR: "59", grid: "", name: "", qth: "", ref: "", note: "" },
+    ];
+    saveLog();
+    renderLog();
+  });
+  await page.click("#ulBox summary");
+  assert.match(await page.textContent("#ul-lotw-count"), /2 contacts not sent yet/);
+  assert.match(await page.textContent("#ulSum"), /2 new for LoTW, 2 for Club Log/);
+  assert.ok(await page.locator("#ul-lotw-steps").isHidden());
+
+  // Save the new ones for LoTW: a file of 2, then the steps and the "mark as sent" button
+  let dl = page.waitForEvent("download");
+  await page.click("#ul-lotw-save");
+  let file = await dl;
+  assert.match(file.suggestedFilename(), /^hamshack-lotw-\d{8}-2\.adi$/);
+  let adi = require("fs").readFileSync(await file.path(), "utf8");
+  assert.equal((adi.match(/<EOR>/g) || []).length, 2);
+  assert.ok(adi.indexOf("G4ABC") < adi.indexOf("W1AW"), "oldest first");
+  assert.ok(await page.locator("#ul-lotw-steps").isVisible());
+  assert.match(await page.textContent("#ul-lotw-steps"), /TQSL/);
+  // A contact logged after saving isn't in that file, so isn't marked by it
+  await page.evaluate(() => { log.qsos.unshift({ id: "q3", call: "JA1ABC", date: "20261203", time: "0830", kHz: 21140, band: "15m", mode: "FT4", rstS: "", rstR: "", grid: "PM95", name: "", qth: "", ref: "", note: "" }); saveLog(); renderLog(); });
+  // "I've uploaded them" is kept over a reload
+  await page.reload();
+  await page.click("#ulBox summary");
+  await page.click("#ul-lotw-done");
+  assert.match(await page.textContent("#ulMsg"), /Marked 2 contacts as sent to LoTW/);
+  assert.match(await page.textContent("#ul-lotw-count"), /1 contact not sent yet/);
+  assert.ok(await page.locator("#ul-lotw-done").isHidden());
+  assert.match(await page.textContent("#lgRows"), /LoTW/);
+  assert.deepEqual(await page.evaluate(() => log.qsos.map((q) => Boolean(q.lotwS))), [false, true, true]);
+
+  // Club Log is kept apart: all three go in its file
+  dl = page.waitForEvent("download");
+  await page.click("#ul-clublog-save");
+  file = await dl;
+  assert.match(file.suggestedFilename(), /^hamshack-clublog-\d{8}-3\.adi$/);
+  await page.click("#ul-clublog-done");
+  assert.match(await page.textContent("#ul-clublog-count"), /Everything has been sent/);
+  await page.click("#ul-clublog-save");
+  assert.match(await page.textContent("#ulMsg"), /Every contact has been sent to Club Log already/);
+
+  // The full export keeps the marks, for a backup
+  dl = page.waitForEvent("download");
+  await page.click("#lgExport");
+  adi = require("fs").readFileSync(await (await dl).path(), "utf8");
+  assert.match(adi, /<CALL:5>G4ABC .*<LOTW_QSL_SENT:1>Y <LOTW_QSLSDATE:8>\d{8} <CLUBLOG_QSO_UPLOAD_STATUS:1>Y <CLUBLOG_QSO_UPLOAD_DATE:8>\d{8} <STATION_CALLSIGN:5>M3VRV/);
+
+  // A LoTW report: G4ABC confirmed (6 minutes out), W1AW waiting, one not in the log
+  const report = `ARRL Logbook of the World Status Report
+<PROGRAMID:4>LoTW <APP_LoTW_NUMREC:1>3 <eoh>
+<CALL:5>G4ABC <BAND:3>20M <MODE:3>FT8 <QSO_DATE:8>20261201 <TIME_ON:6>120600 <QSL_RCVD:1>Y <QSLRDATE:8>20261204 <eor>
+<CALL:4>W1AW <BAND:3>20M <MODE:3>SSB <QSO_DATE:8>20261202 <TIME_ON:6>200000 <QSL_RCVD:1>N <eor>
+<CALL:5>K1ABC <BAND:3>40M <MODE:2>CW <QSO_DATE:8>20261101 <TIME_ON:6>100000 <QSL_RCVD:1>Y <eor>
+`;
+  await page.setInputFiles("#ulLotwReport", { name: "lotwreport.adi", mimeType: "text/plain", buffer: Buffer.from(report) });
+  await page.waitForFunction(() => /LoTW report lotwreport.adi: 1 new confirmation \(G4ABC\), 1 in LoTW, waiting for the other station, 1 not in this log\./.test($("ulMsg").textContent));
+  assert.match(await page.textContent("#lgRows"), /LoTW ✓/);
+  assert.match(await page.textContent("#ul-lotw-count"), /1 confirmed on LoTW/);
+  // The same report through Import ADIF isn't added as contacts
+  await page.setInputFiles("#lgImport", { name: "lotwreport.adi", mimeType: "text/plain", buffer: Buffer.from(report) });
+  await page.waitForFunction(() => /no new confirmations, 1 confirmed before/.test($("lgMsg").textContent));
+  assert.equal(await page.evaluate(() => log.qsos.length), 3);
+  // Something else through Load LoTW report is explained
+  await page.setInputFiles("#ulLotwReport", { name: "mylog.adi", mimeType: "text/plain", buffer: Buffer.from("<CALL:4>W1AW <eor>") });
+  await page.waitForFunction(() => /doesn't look like a LoTW report/.test($("ulMsg").textContent));
+
+  // Editing the callsign means it needs sending again; editing the name doesn't
+  await page.evaluate(() => logEdit("q2"));
+  await page.fill("#lgName", "Hiram");
+  await page.click("#lgSave");
+  assert.ok(await page.evaluate(() => Boolean(log.qsos.find((q) => q.id === "q2").lotwS)));
+  await page.evaluate(() => logEdit("q2"));
+  await page.fill("#lgCall", "W1AX");
+  await page.click("#lgSave");
+  assert.deepEqual(await page.evaluate(() => { const q = log.qsos.find((x) => x.id === "q2"); return [q.lotwS || "", q.clS || ""]; }), ["", ""]);
+
+  // Start again (after a yes) forgets what went to Club Log
+  page.once("dialog", (d) => d.accept());
+  await page.click('[data-ulreset="clublog"]');
+  assert.match(await page.textContent("#ul-clublog-count"), /3 contacts not sent yet/);
+  assert.deepEqual(errors, []);
+});
+
 test("logbook: log from a decode and an activator, edit, delete and undo, ADIF export and import", { skip }, async (t) => {
   const { page, errors } = await openPage(t);
   await page.fill("#mycall", "M3VRV");

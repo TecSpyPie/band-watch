@@ -5,6 +5,19 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **5 Dec 2026: Club Log and LoTW upload helper.** Next on the list. Why this way: both sites need a password (or,
+  for Club Log's live API, a password plus a developer key HamShack doesn't have), and the rules say no passwords. So
+  HamShack does the bookkeeping instead: it saves a file of only the contacts not sent yet, shows the steps (TQSL for
+  LoTW, clublog.org's Upload page), and marks them sent when the user says "I've uploaded them" (only the contacts that
+  were in that file). No new data source and nothing fetched: the user downloads their LoTW report from the LoTW
+  website and loads it, and HamShack matches it (call, band, time within 30 minutes; the mode only decides between two
+  that fit, as LoTW's developer page advises) to mark confirmations. Kept per contact as `lotwS`, `lotwR`, `clS`
+  (dates), written to ADIF as the standard LOTW_QSL_SENT / LOTW_QSL_RCVD / CLUBLOG_QSO_UPLOAD_STATUS fields. Files:
+  `public/js/upload-data.js` (ADIF reading, which `fromAdif` now uses, what's new, marking, LoTW report matching;
+  tested in `test/upload.test.js`), `public/js/upload.js` (the panel), browser test "logbook: upload helper…". Not yet
+  tried with a real LoTW report; the exact wording of LoTW's download link wasn't checked, so the help just says
+  "download a report of your QSOs from the LoTW website". **Also on this night:** `ideas` was moved onto 1.46.1.
+  Ideas for later: a "Confirmed only" filter in the log, and DXCC counts from confirmed contacts.
 - **3 Dec 2026: DX cluster spots.** Next on the list. Source: HamQTH.com's `GET /api/v2/spots`. Its developer page
   (hamqth.com/developers.php, read 3 Dec 2026) says the API is free for other programs, with no keys; it asks that the
   program says where the data comes from ("Data provided by HamQTH.com", shown under the panel, in the help and the
@@ -61,11 +74,10 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. Club Log / LoTW ADIF upload helper (no passwords stored).
-2. Small fixes and polish. Browser tests failing in a cloud session on `ideas` (29 Nov), besides the three known
+1. Small fixes and polish. Browser tests failing in a cloud session on `ideas` (29 Nov), besides the three known
    ones: "band selection drives the map" (0 spots instead of 41), "large text on a phone" (scrolls sideways by
    81px), "UK band plan chart", "RTL-SDR settings" and "FT4 decoder" (expect settings saved before newer options
    such as the attenuator were added), "parks on the air" (times out), "Digital voice add-on" (checks commands
    sent), and "band activity frequencies… tune the receiver" (an outside page blocked by the cloud network; fails
    on main too). "display options" passes now. Worth a night of its own.
-3. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).
+2. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).

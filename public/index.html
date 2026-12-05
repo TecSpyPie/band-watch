@@ -825,6 +825,14 @@
       <div class="chkrow"><label><input type="checkbox" id="qlAuto"> Send each new contact to QRZ as soon as I log it</label></div>
       <p class="small" id="qlMsg" role="status"></p>
     </details>
+    <details class="qlbox" id="ulBox">
+      <summary>Upload to LoTW and Club Log<span id="ulSum"></span></summary>
+      <p class="small muted">HamShack never signs in to LoTW or Club Log and never asks for your password. It saves a
+        file of the contacts you haven't sent yet; you upload that file yourself, then press <b>I've uploaded them</b>
+        so the same contacts aren't put in the next file.</p>
+      <div id="ulSvcs"></div>
+      <p class="small" id="ulMsg" role="status"></p>
+    </details>
     <div class="lgwrap">
       <table class="lgtab">
         <thead><tr><th>UTC</th><th>Call</th><th>Band</th><th>kHz</th><th>Mode</th><th>RST</th><th>Grid</th><th>Notes</th><th><span class="sr-only">Actions</span></th></tr></thead>
@@ -1354,7 +1362,9 @@
 <script src="/js/eibi-data.js?v=1.46.1"></script>
 <script src="/js/eibi.js?v=1.46.1"></script>
 <script src="/js/panel.js?v=1.46.1"></script>
+<script src="/js/upload-data.js?v=1.46.1"></script>
 <script src="/js/logbook.js?v=1.46.1"></script>
+<script src="/js/upload.js?v=1.46.1"></script>
 <script src="/js/wanted.js?v=1.46.1"></script>
 <script src="/js/dccols.js?v=1.46.1"></script>
 <script src="/js/dcwording.js?v=1.46.1"></script>
