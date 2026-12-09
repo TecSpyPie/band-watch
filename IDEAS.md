@@ -5,6 +5,15 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **9 Dec 2026: release tidiness (small fixes and polish).** Ideas (a) to (f) are all built, so this night went to
+  (g). The browser test "About this build" was failing because 1.46.1 was released without its line in
+  `VERSION_HISTORY`, and `public/sw.js`, help, decodes, privacy and install pages, `decoders.js`, `ft8-worker.js`,
+  `sats.js` and `sdr.js` still carried old `?v=` marks (install.html said 1.7.0, the RTL-SDR sound worklet 1.8.0).
+  Why this way: fixing the marks once doesn't stop it happening again, so `tools/bump-version.js` now sets every mark
+  from one command and `test/release.test.js` (in `npm test`) fails when any mark, the About list or the changelog
+  heading disagrees with `package.json`. Static files are only cached 5 minutes, so the old marks did little harm;
+  this is about the next release going out whole. CONTRIBUTING's release steps mention the tool. **Also on this
+  night:** `ideas` was moved onto main (it was one commit behind: the ClearRX download links).
 - **5 Dec 2026: Club Log and LoTW upload helper.** Next on the list. Why this way: both sites need a password (or,
   for Club Log's live API, a password plus a developer key HamShack doesn't have), and the rules say no passwords. So
   HamShack does the bookkeeping instead: it saves a file of only the contacts not sent yet, shows the steps (TQSL for
@@ -74,10 +83,9 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. Small fixes and polish. Browser tests failing in a cloud session on `ideas` (29 Nov), besides the three known
+1. Small fixes and polish. Browser tests still failing in a cloud session on `ideas` (9 Dec), besides the two QRZ
    ones: "band selection drives the map" (0 spots instead of 41), "large text on a phone" (scrolls sideways by
-   81px), "UK band plan chart", "RTL-SDR settings" and "FT4 decoder" (expect settings saved before newer options
-   such as the attenuator were added), "parks on the air" (times out), "Digital voice add-on" (checks commands
-   sent), and "band activity frequencies… tune the receiver" (an outside page blocked by the cloud network; fails
-   on main too). "display options" passes now. Worth a night of its own.
+   81px), "UK band plan chart", "FT4 decoder" (expects settings saved before newer options were added), "parks on
+   the air" (times out) and "Digital voice add-on" (checks commands sent). "RTL-SDR settings" and "band activity
+   frequencies" pass now. Worth a night of its own.
 2. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).
