@@ -80,7 +80,9 @@ Ideas without code are just as welcome: open an **Issue** describing what you'd 
 
 1. Add an entry at the top of `CHANGELOG.md` and to `VERSION_HISTORY` in `public/js/options.js`.
 2. Raise `version` in `package.json`, `VERSION` in `public/sw.js`, and every `?v=` in `public/*.html` and the
-   `public/js` files that load others (`decoders.js`, `ft8-worker.js`, `sats.js`).
+   `public/js` files that load others (`decoders.js`, `ft8-worker.js`, `sats.js`, `sdr.js`).
+   `node tools/bump-version.js 1.47.0` does all of that in one go and then lists anything still to write by hand;
+   `node tools/bump-version.js --check` only checks. `npm test` fails if any of them is left behind.
 3. Push to `main`. GitHub Actions tests, builds `BandWatch-Setup.exe` and the zip, and publishes release
    `v<version>`. HamShack on Windows then offers **Settings > Updates > Install update**.
 4. Update the web copies.

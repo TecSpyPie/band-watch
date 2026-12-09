@@ -300,7 +300,7 @@ async function sdrStart() {
     const W = typeof hostWindowOf === "function" ? hostWindowOf("secListen") : window;
     sdr.ctxWin = W;
     sdr.ctx = new W.AudioContext({ sampleRate: SdrDsp.AUDIO_RATE });
-    await sdr.ctx.audioWorklet.addModule(new URL("/js/sdr-worklet.js?v=1.8.0", location.href).href);
+    await sdr.ctx.audioWorklet.addModule(new URL("/js/sdr-worklet.js?v=1.46.1", location.href).href);
     sdr.node = new W.AudioWorkletNode(sdr.ctx, "bw-sdr-player", { outputChannelCount: [2] });
     // AF preamp: a boost with a soft limiter, so a weak signal can be lifted without clipping or blasting.
     sdr.preampNode = sdr.ctx.createGain();

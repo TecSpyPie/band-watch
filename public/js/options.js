@@ -323,6 +323,7 @@ async function quitDesktop() {
 
 // What each version added. The build date of the copy you're running comes from the server.
 const VERSION_HISTORY = [
+  ["1.46.1", "ClearRX 1.6.3 can record what you hear, ClearRX has its own installer, and an RTL-SDR preamp with a Weak signal switch"],
   ["1.46.0", "Band outlook for the next 12 hours, ATS Mini memory slots and band scan, Check now for updates"],
   ["1.45.1", "Glossy 3D buttons in the Glass and depth look"],
   ["1.45.0", "A 3D view for the band scope, and one installer for HamShack and ClearRX together"],

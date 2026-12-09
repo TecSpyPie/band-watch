@@ -1,6 +1,13 @@
 # What's new
 
 ## Next (not released)
+- **About this build lists 1.46.1, and every page asks for the newest files.** 1.46.1 went out with Settings >
+  About this build still ending at 1.46.0, and the Help, Decodes, Privacy and Install pages (and the decoder and
+  receiver sound helpers) still asking for files marked with older versions, as far back as 1.7.0, so a browser could
+  hold on to an old copy for a few minutes. All now say 1.46.1. For whoever makes a release: `node tools/bump-version.js
+  1.47.0` changes every version mark at once and lists what's still to write by hand (the changelog and About this
+  build), and `npm test` now fails if any mark is left behind. New `tools/bump-version.js` and
+  `test/release.test.js`. No server change.
 - **Upload to LoTW and Club Log, without a password.** Under the logbook buttons, **Upload to LoTW and Club Log**
   saves a file of just the contacts you haven't sent yet, shows the steps (TQSL for LoTW, the Upload page on
   clublog.org), and **I've uploaded them** marks them as sent so they aren't put in the next file. The log shows
