@@ -1,6 +1,20 @@
 # What's new
 
 ## Next (not released)
+- **The Listen panel keeps up with your radio after Digital voice.** Pressing a C4FM channel in the Digital voice
+  add-on moved the radio, but the Listen panel (and the scope and band plan) stayed on the old frequency, because
+  HamShack ignored the radio's answer for a moment after changing it and then never looked again. Now it catches up
+  as soon as the radio has settled. Turning the dial yourself works as before.
+- **Stopping the decoder straight after starting it is tidy.** With the sound-card input, pressing Stop while the
+  decoder was still starting could leave an error behind, or keep the sound input open. Now it lets go of the sound
+  input and drops any sound already on its way.
+- **The CB channel list fits a phone with large text.** In the Listen panel, the "CB (27 MHz, listen only)" list no
+  longer pushes the page wider than the screen when the text is set larger; the list drops under its label instead.
+  The decoder's "Columns and time zone" box also stays inside the screen.
+- **Tests brought up to date** (for whoever works on HamShack): the browser tests now check the world map (the Map
+  view) as well as the Bowl, expect the RTTY settings the decoder saves, count the band plan's buttons properly, and
+  say which address a failed download came from. The pretend radios no longer trip over a closed port. In a cloud
+  test session only the two QRZ tests (which need the real qrz.com) should now fail.
 - **About this build lists 1.46.1, and every page asks for the newest files.** 1.46.1 went out with Settings >
   About this build still ending at 1.46.0, and the Help, Decodes, Privacy and Install pages (and the decoder and
   receiver sound helpers) still asking for files marked with older versions, as far back as 1.7.0, so a browser could
