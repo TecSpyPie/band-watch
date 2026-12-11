@@ -55,7 +55,7 @@ a.optlink{display:inline-block;text-decoration:none;font-size:.9375rem;padding:6
 .dcclock{font:600 .9375rem ui-monospace,Consolas,monospace;color:var(--text)}
 .dccols{position:relative}
 .dccols summary{cursor:pointer;color:var(--cool)}
-.dccolsbox{position:absolute;z-index:30;top:100%;left:0;margin-top:4px;min-width:250px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
+.dccolsbox{position:absolute;z-index:30;top:100%;left:0;margin-top:4px;min-width:250px;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px}
 .dccolset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .dccolset legend{margin-bottom:4px;color:var(--muted)}
 .dccolset label{display:flex;align-items:center;gap:6px}
@@ -76,8 +76,8 @@ a.optlink{display:inline-block;text-decoration:none;font-size:.9375rem;padding:6
 #dvChans .muted{font-weight:normal}
 /* CB channels in Listen */
 .lscb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0}
-.lscb label{display:flex;align-items:center;gap:6px}
-.lscb select{max-width:100%}
+.lscb label{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;max-width:100%}
+.lscb select{max-width:100%;min-width:0}
 /* APRS */
 .dcaprs[hidden]{display:none}
 .aprstab td.aprsdet{white-space:normal}

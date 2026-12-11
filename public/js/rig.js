@@ -57,7 +57,7 @@ const ATS_LISTEN_MODE = { FM: "wfm", LSB: "lsb", USB: "usb", AM: "am" };
 const rig = {
   ...RIG_DEFAULTS,
   port: null, writer: null, reader: null, connected: false, busy: false,
-  hz: 0, modeName: "", listenMode: "", data: false, model: "", buf: "", bytes: [], poll: null, lastSet: 0, error: "",
+  hz: 0, modeName: "", listenMode: "", data: false, model: "", buf: "", bytes: [], poll: null, lastSet: 0, missed: false, error: "",
   meter: null, meterAt: 0, // the S-meter: dB above or below S9 (S9 = 0, S1 = -48, S9+60 = 60), and when it was read
   ats: null,
 };
@@ -292,7 +292,8 @@ function rigSetState(hz, modeName, listenMode) {
   if (hz != null) rig.hz = hz;
   if (modeName != null) rig.modeName = modeName;
   if (listenMode != null) rig.listenMode = listenMode;
-  if (changed) rigFromRadio();
+  // A change the radio reported just after HamShack set it (see rigFromRadio) is caught up on with the next reading.
+  if (changed || rig.missed) rigFromRadio();
 }
 
 /* ---------- S-meter ----------
@@ -409,7 +410,11 @@ function rigFeed(value) {
 
 /** The radio's dial moved: HamShack follows it (the Listen panel, scope and band plan). */
 function rigFromRadio() {
-  if (!rig.read || !rig.hz || Date.now() - rig.lastSet < 1500 || (rig.ats && rig.ats.want)) return;
+  rig.missed = false;
+  if (!rig.read || !rig.hz || (rig.ats && rig.ats.want)) return;
+  // Just set from here: the radio may still be catching up, so wait. Remember that the dial moved, though: when it
+  // was HamShack that moved it somewhere new (Digital voice, a memory), the Listen panel follows once it settles.
+  if (Date.now() - rig.lastSet < 1500) { rig.missed = true; return; }
   if (typeof atsScanBusy === "function" && atsScanBusy()) return; // a band scan is stepping the radio
   const kHz = rig.hz / 1000;
   const mode = rig.listenMode || listen.mode;

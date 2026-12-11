@@ -5,6 +5,22 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **11 Dec 2026: the failing browser tests (small fixes and polish).** First in "Next in line". Why: a test that
+  always fails hides the one that starts failing for a real reason. Each was looked at on its own:
+  **"Digital voice add-on"** found a real bug: after HamShack moves the radio (`dvTune` sets `rig.lastSet`), the
+  radio's answer within 1.5 s was ignored, and later readings weren't "changes", so the Listen panel never followed.
+  `rig.js` now remembers a change it skipped (`rig.missed`) and catches up on the next reading. Only a change the
+  radio *reported* is caught up on, so a Listen frequency the radio can't reach (say longwave on a radio without it)
+  still isn't pulled back. **"Large text on a phone"** found a real one too: the CB list's label couldn't shrink
+  (flex items' `min-width:auto`), 81px too wide; fixed in `listen.css`, and the decoder's columns box is capped to the
+  screen. The rest were the tests being out of date: the spot map became a canvas (`spotmap.items` now checked, and
+  the Bowl's SVG too, also for POTA marks), the decoder now saves RTTY settings, `$eval` instead of `$$eval` for the
+  band plan buttons, and a console error now carries its address so the existing "unpkg/tiles are fine" filter works.
+  The pretend serial radios' `enqueue` after close (a flaky ATS Mini failure) is caught. A flaky "decoder: sound-card
+  input" failure was a real race in `decoders.js` (the capture worklet's last message arrived after `dcStop` had
+  cleared `dc.ctx`; and Stop during `getUserMedia` left the microphone open): fixed, with a test step that starts and
+  stops at once. Left failing in the cloud:
+  the two QRZ tests (they need qrz.com).
 - **9 Dec 2026: release tidiness (small fixes and polish).** Ideas (a) to (f) are all built, so this night went to
   (g). The browser test "About this build" was failing because 1.46.1 was released without its line in
   `VERSION_HISTORY`, and `public/sw.js`, help, decodes, privacy and install pages, `decoders.js`, `ft8-worker.js`,
@@ -83,9 +99,5 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. Small fixes and polish. Browser tests still failing in a cloud session on `ideas` (9 Dec), besides the two QRZ
-   ones: "band selection drives the map" (0 spots instead of 41), "large text on a phone" (scrolls sideways by
-   81px), "UK band plan chart", "FT4 decoder" (expects settings saved before newer options were added), "parks on
-   the air" (times out) and "Digital voice add-on" (checks commands sent). "RTL-SDR settings" and "band activity
-   frequencies" pass now. Worth a night of its own.
-2. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).
+1. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).
+2. More small fixes and polish found while reading the code (and a "Confirmed only" filter in the log, from 5 Dec).
