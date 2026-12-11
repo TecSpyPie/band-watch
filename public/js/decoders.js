@@ -63,12 +63,17 @@ async function dcStart() {
     try {
       const constraints = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
       if (dc.device) constraints.deviceId = { exact: dc.device };
-      dc.stream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
-      dc.ctx = new AudioContext();
-      await dc.ctx.audioWorklet.addModule("/js/capture-worklet.js?v=1.46.1");
-      const srcNode = dc.ctx.createMediaStreamSource(dc.stream);
-      dc.node = new AudioWorkletNode(dc.ctx, "bw-capture");
-      dc.node.port.onmessage = (e) => decoderFeed(e.data, dc.ctx.sampleRate);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
+      // Stop was pressed while the browser was asking: let go of the sound input again straight away.
+      if (!dc.running || dc.stream) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+      dc.stream = stream;
+      const ctx = dc.ctx = new AudioContext();
+      await ctx.audioWorklet.addModule("/js/capture-worklet.js?v=1.46.1");
+      if (dc.ctx !== ctx) return; // stopped while the sound helper loaded (dcStop has closed it)
+      const srcNode = ctx.createMediaStreamSource(stream);
+      dc.node = new AudioWorkletNode(ctx, "bw-capture");
+      // Sound already on its way when Stop is pressed is dropped, not fed to a decoder that has gone.
+      dc.node.port.onmessage = (e) => { if (dc.ctx === ctx && dc.running) decoderFeed(e.data, ctx.sampleRate); };
       srcNode.connect(dc.node);
       listDcDevices(); // labels become available once allowed
       dcSetStatus(DcWording.micStart(dc.mode));
@@ -92,6 +97,7 @@ function dcStop() {
   dc.worker = null;
   if (dc.stream) dc.stream.getTracks().forEach((t) => t.stop());
   dc.stream = null;
+  if (dc.node) dc.node.port.onmessage = null;
   if (dc.ctx) dc.ctx.close().catch(() => {});
   dc.ctx = dc.node = null;
   dc.progress = 0;

@@ -108,7 +108,7 @@ async function openPage(t, setup) {
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 1400 } })).newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error" && !/fonts\.(googleapis|gstatic)/.test(m.location().url || "")) errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/fonts\.(googleapis|gstatic)/.test(m.location().url || "")) errors.push(m.text() + " @" + (m.location().url || "")); });
   page.on("requestfailed", (r) => { if (!/fonts\.|unpkg\.com|tile\.openstreetmap|sdo\.gsfc|websdr|about:blank/.test(r.url())) errors.push(`request failed: ${r.url()}`); });
   t.after(() => page.context().close());
   // Satellite orbits: the page asks CelesTrak itself, so give it a fixed copy (no internet needed to test).
@@ -157,7 +157,12 @@ test("band selection drives the map, spot list and scope", { skip }, async (t) =
   await page.click('#bands tr[data-b="20"]');
   assert.equal(await page.textContent("#mapTitle"), "20 m spots");
   assert.equal(await page.textContent("#scopeTitle"), "20 m band scope");
+  // The world map (the Map view, shown first) draws every spot; the Bowl view draws them too, plus home.
+  assert.equal(await page.evaluate(() => spotmap.items.filter((i) => i.kind === "spot").length), 40, "40 spots on the world map");
+  await page.click('#mapView button[data-v="bowl"]');
   assert.equal(await page.$$eval("#map circle", (c) => c.length), 41, "40 spots plus home");
+  await page.click('#mapView button[data-v="map"]');
+  assert.equal(await page.isVisible("#map"), false, "back on the world map");
   assert.equal(await page.$$eval("#spots li", (l) => l.length), 10);
   assert.match(await page.textContent("#spots li"), /(hears your grid|heard in your grid)/);
 
@@ -995,7 +1000,7 @@ test("scope: drag to zoom, reset, keyboard zoom", { skip }, async (t) => {
 
 test("UK band plan chart: bands, segments, UK notes and click to tune", { skip }, async (t) => {
   const { page, errors } = await openPage(t);
-  assert.equal(await page.$eval("#planBands button", (b) => b.length), 13);
+  assert.equal(await page.$$eval("#planBands button", (b) => b.length), 13);
   assert.equal(await page.$$eval("#planRows tr", (r) => r.length), 9, "20 m has 9 segments");
   assert.match(await page.textContent("#planRows"), /14,099–14,101.*Beacons/s);
   assert.ok(await page.$$eval("#planChart line", (l) => l.length) >= 40, "live spots are ticked on the chart");
@@ -1851,7 +1856,7 @@ test("FT4 decoder: decodes a station heard on the RTL-SDR, in the panel and the 
   await popup.close();
 
   // Settings saved; stop
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("bw-decode"))), { mode: "FT4", src: "rtl", device: "", cqOnly: false });
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("bw-decode"))), { mode: "FT4", src: "rtl", device: "", cqOnly: false, rtty: { baud: 45.45, shift: 170, low: 2125, reverse: false, usos: true } });
   await page.click("#dcStart");
   assert.equal(await page.evaluate(() => dc.running), false);
   await page.click("#lsStop");
@@ -1876,6 +1881,10 @@ test("decoder: sound-card input starts (with a test microphone) and the panel ca
   assert.ok(opts >= 1);
   await page.click("#dcStart");
   assert.equal(await page.evaluate(() => dc.running), false);
+  // Stop pressed while it's still starting: no errors afterwards, and the sound input is let go
+  await page.evaluate(() => { dcStart(); dcStop(); });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => dc.running || Boolean(dc.stream) || Boolean(dc.ctx)), false);
   // the section can be hidden from Settings
   await page.click("#optBtn");
   await page.uncheck('#optSecs input[data-sec="decode"]');
@@ -2198,7 +2207,7 @@ const FAKE_FT991A = `(() => {
     readable: null, writable: null,
     async open(opts) {
       radio.opened = opts;
-      this.readable = new ReadableStream({ start(c) { push = (b) => c.enqueue(b); } });
+      this.readable = new ReadableStream({ start(c) { push = (b) => { try { c.enqueue(b); } catch { /* the port was closed: a real radio's words go nowhere too */ } }; } });
       this.writable = new WritableStream({ write(chunk) {
         pending += new TextDecoder().decode(chunk);
         let i;
@@ -2374,7 +2383,7 @@ const FAKE_KENWOOD = `(() => {
     readable: null, writable: null,
     async open(opts) {
       radio.opened = opts;
-      this.readable = new ReadableStream({ start(c) { push = (b) => c.enqueue(b); } });
+      this.readable = new ReadableStream({ start(c) { push = (b) => { try { c.enqueue(b); } catch { /* the port was closed: a real radio's words go nowhere too */ } }; } });
       this.writable = new WritableStream({ write(chunk) {
         pending += new TextDecoder().decode(chunk);
         let i;
@@ -2420,7 +2429,7 @@ const FAKE_ICOM = `(() => {
     readable: null, writable: null,
     async open(opts) {
       radio.opened = opts;
-      this.readable = new ReadableStream({ start(c) { push = (b) => c.enqueue(b); } });
+      this.readable = new ReadableStream({ start(c) { push = (b) => { try { c.enqueue(b); } catch { /* the port was closed: a real radio's words go nowhere too */ } }; } });
       this.writable = new WritableStream({ write(chunk) {
         buf.push(...chunk);
         let end;
@@ -2617,7 +2626,10 @@ test("parks on the air: POTA activators listed, filtered, on the map and scope, 
 
   // On the map for the selected band (40 m)
   await page.evaluate(() => selectBand("40"));
+  await page.waitForFunction(() => spotmap.items.filter((i) => i.kind === "mark" && /^N0POTA at US-0001/.test(i.tip)).length === 1);
+  await page.click('#mapView button[data-v="bowl"]');
   await page.waitForFunction(() => document.querySelectorAll("#map .xtmark.pota").length === 1);
+  await page.click('#mapView button[data-v="map"]');
 
   // Click to tune: FT8 in USB on 7074 kHz; SSB on 20 m in USB
   await page.click("#xtList .xttune");
@@ -3113,7 +3125,7 @@ const FAKE_ATS = `(() => {
     readable: null, writable: null,
     async open(opts) {
       radio.opened = opts;
-      this.readable = new ReadableStream({ start(c) { push = (b) => c.enqueue(b); } });
+      this.readable = new ReadableStream({ start(c) { push = (b) => { try { c.enqueue(b); } catch { /* the port was closed: a real radio's words go nowhere too */ } }; } });
       this.writable = new WritableStream({ write(chunk) {
         pending += new TextDecoder().decode(chunk);
         while (pending) {
