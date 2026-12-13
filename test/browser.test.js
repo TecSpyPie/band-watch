@@ -3640,7 +3640,7 @@ test("space weather forecast comes from the HamShack server, not from NOAA in ea
   assert.deepEqual(errors.filter((e) => !/api\/contests|celestrak|ERR_TUNNEL|ERR_NAME|status of 502/.test(e)), []);
 });
 
-test("band outlook: the next 12 hours from the Sun, the solar flux and the Kp forecast, with the live spots to compare", { skip }, async (t) => {
+test("band outlook: the next 12 hours from the Sun, the solar flux and the Kp forecast, with the live spots to compare, and a DX target", { skip }, async (t) => {
   const { page, errors } = await openPage(t);
   await page.waitForFunction(() => /Best band this hour/.test((document.getElementById("pfcBody") || {}).textContent || "") && /113/.test(document.getElementById("pfcBody").textContent));
   assert.match(await page.textContent("#secOutlook h2"), /Band outlook: next 12 hours/);
@@ -3659,6 +3659,25 @@ test("band outlook: the next 12 hours from the Sun, the solar flux and the Kp fo
   // The live spots column says the same as the band list
   const live20 = await page.getAttribute("#pfcBody tbody tr:nth-child(6) td.pfc-live", "title");
   assert.match(live20, /^20 m now, from the spots: (Open|Marginal|Closed|no data)$/);
+  // Part 2, a DX target: pick Japan and the chart judges the path there (and drops "Spots now", which is for anywhere)
+  assert.equal(await page.isVisible("#pfcLocWrap"), false);
+  await page.selectOption("#pfcTo", "ja");
+  await page.waitForFunction(() => /Best band to Japan this hour/.test(document.getElementById("pfcBody").textContent));
+  assert.match(await page.textContent("#pfcBody .bwx-facts"), /km.*Beam \d+°, about \d hops?/s);
+  assert.doesNotMatch(await page.textContent("#pfcBody thead"), /Spots now/);
+  assert.equal(await page.$$eval("#pfcBody td.pfc-c", (td) => td.length), 11 * 12);
+  assert.match(await page.getAttribute("#pfcBody th.pfc-h", "title"), /halfway along the path/);
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("bw-outlook"))).to, "ja");
+  // ...or a locator: a half-typed one says so and shows your own sky meanwhile
+  await page.selectOption("#pfcTo", "loc");
+  assert.equal(await page.isVisible("#pfcLoc"), true);
+  await page.fill("#pfcLoc", "FN2");
+  await page.waitForFunction(() => /isn't a locator yet/.test(document.getElementById("pfcBody").textContent));
+  await page.fill("#pfcLoc", "fn20xr");
+  await page.waitForFunction(() => /Best band to FN20xr this hour/.test(document.getElementById("pfcBody").textContent));
+  await page.selectOption("#pfcTo", "");
+  await page.waitForFunction(() => /Spots now/.test(document.querySelector("#pfcBody thead").textContent));
+  assert.equal(await page.isVisible("#pfcLocWrap"), false);
   // A phone: the chart scrolls inside its panel, never the whole page
   await page.setViewportSize({ width: 375, height: 800 });
   await page.waitForTimeout(200);

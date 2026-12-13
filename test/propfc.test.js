@@ -119,3 +119,94 @@ test("the chart: a table with a row per band, an hour per column, live spots fir
   assert.doesNotMatch(plain, /Spots now/);
   assert.doesNotMatch(plain, /your time/);
 });
+
+/* ---------- part 2: a DX target (judge the path, not your own sky) ---------- */
+
+const NY = P.target("us-e"), JA = P.target("ja");
+
+test("path maths: distance, beam heading, the great circle and the hop factor", () => {
+  assert.ok(Math.abs(P.distanceKm(UK, NY) - 5450) < 60, String(P.distanceKm(UK, NY)));
+  assert.ok(Math.abs(P.bearing(UK, NY) - 286) <= 2, String(P.bearing(UK, NY)));
+  assert.ok(Math.abs(P.bearing(UK, JA) - 31) <= 3, String(P.bearing(UK, JA)));
+  // halfway to New York is out in the Atlantic, much further north than the straight line on a flat map (47°N)
+  const mid = P.along(UK, NY, 0.5);
+  assert.ok(mid.lat > 52 && mid.lon < -30 && mid.lon > -45, JSON.stringify(mid));
+  assert.deepStrictEqual(P.along(UK, UK, 0.5), UK);
+  assert.ok(Math.abs(P.hopFactor(3000) - 3) < 0.1);
+  assert.ok(P.hopFactor(0) === 1 && P.hopFactor(500) < 1.2);
+  assert.strictEqual(P.hopFactor(9000), 3.3);
+});
+
+test("a path is judged at its middle, or two points 2000 km in from each end when longer than one hop", () => {
+  const short = P.path(UK, P.target("eu"));
+  assert.strictEqual(short.hops, 1);
+  assert.strictEqual(short.control.length, 1);
+  const ny = P.path(UK, NY);
+  assert.strictEqual(ny.hops, 2);
+  assert.strictEqual(ny.control.length, 2);
+  assert.ok(Math.abs(P.distanceKm(UK, ny.control[0]) - 2000) < 5);
+  assert.ok(Math.abs(P.distanceKm(NY, ny.control[1]) - 2000) < 5);
+  assert.strictEqual(ny.absorb.length, 3); // both ends and the place between the two hops
+  // the path to Japan goes over the top, far nearer the pole than the UK
+  assert.ok(P.path(UK, JA).polar > 70);
+});
+
+test("UK to New York on a winter day: open across the afternoon, closed on 20 m once the UK end is dark", () => {
+  const out = P.outlook({ ...UK, sfi: 150, kpNow: 2, now: at(2026, 12, 13, 0), hours: 24, target: NY });
+  assert.deepStrictEqual(out.path, { km: out.path.km, hops: 2, bearing: 286, label: "USA, east coast" });
+  assert.strictEqual(hourAt(out, 15).bands["15"].state, "open");
+  assert.strictEqual(hourAt(out, 15).bands["20"].state, "open");
+  assert.strictEqual(hourAt(out, 2).bands["15"].state, "shut");
+  assert.notStrictEqual(hourAt(out, 2).bands["40"].state, "shut");
+  assert.notStrictEqual(hourAt(out, 2).bands["80"].state, "shut");
+  // an hour when New York's end is in daylight but the UK end is dark: the dark end decides
+  const own = P.estimate({ lat: NY.lat, lon: NY.lon, t: at(2026, 12, 13, 19) + 1800e3, sfi: 150, kp: 2 });
+  assert.ok(hourAt(out, 19).muf < own.muf, `${hourAt(out, 19).muf} vs ${own.muf}`);
+});
+
+test("the D layer counts anywhere along the path, and says so", () => {
+  // 08 UTC in December: Asia is in daylight, so the far end of the path to India soaks up 80 m
+  const out = P.outlook({ ...UK, sfi: 150, now: at(2026, 12, 13, 8), hours: 1, target: P.target("in") });
+  assert.strictEqual(out.hours[0].bands["80"].state, "shut");
+  assert.match(out.hours[0].bands["80"].why, /along the path/);
+  // with no target the UK's own night sky at 06 UTC keeps 80 m open
+  assert.notStrictEqual(P.outlook({ ...UK, sfi: 150, now: at(2026, 12, 13, 6), hours: 1 }).hours[0].bands["80"].state, "shut");
+});
+
+test("a short path needs a lower frequency than a long one; the place you're in is close-range only", () => {
+  const t = at(2026, 12, 13, 12) + 1800e3;
+  const near = P.estimatePath({ home: UK, target: P.target("eu"), t, sfi: 150, kp: 2 });
+  const far = P.estimatePath({ home: UK, target: P.target("ea8"), t, sfi: 150, kp: 2 });
+  assert.ok(near.muf < far.muf - 8, `${near.muf} vs ${far.muf}`);
+  const here = P.estimatePath({ home: UK, target: UK, t, sfi: 150, kp: 2 });
+  assert.ok(Math.abs(here.muf - here.fof2) < 0.01, "straight up and down: the MUF is foF2");
+});
+
+test("a storm hurts a path over the pole more than one to the south", () => {
+  const t = at(2026, 12, 13, 9) + 1800e3;
+  const ratio = (tg) => P.estimatePath({ home: UK, target: tg, t, sfi: 150, kp: 7 }).muf / P.estimatePath({ home: UK, target: tg, t, sfi: 150, kp: 2 }).muf;
+  assert.ok(ratio(JA) < ratio(P.target("ea8")) - 0.1, `${ratio(JA)} vs ${ratio(P.target("ea8"))}`);
+});
+
+test("picking a target: from the list, or a locator", () => {
+  assert.deepStrictEqual(P.target("ja"), { lat: 35.7, lon: 139.7, label: "Japan" });
+  assert.strictEqual(P.target(""), null);
+  assert.strictEqual(P.target("nowhere"), null);
+  const fn = P.target("loc", " fn20xr ");
+  assert.strictEqual(fn.label, "FN20xr");
+  assert.ok(Math.abs(fn.lat - 40.73) < 0.05 && Math.abs(fn.lon - -74.04) < 0.05, JSON.stringify(fn));
+  assert.deepStrictEqual(P.locatorPos("IO93"), { lat: 53.5, lon: -1 });
+  assert.strictEqual(P.target("loc", "ZZ99"), null);
+  assert.strictEqual(P.target("loc", ""), null);
+  assert.ok(P.TARGETS.length >= 10 && P.TARGETS.every(([id, label, lat, lon]) => id && label && Math.abs(lat) <= 90 && Math.abs(lon) <= 180));
+});
+
+test("the chart for a path says so, and the place name is made safe", () => {
+  const out = P.outlook({ ...UK, sfi: 150, now: at(2026, 12, 13, 12), hours: 3, target: { lat: 40, lon: -74, label: "<b>x</b>" } });
+  const html = P.tableHtml(out);
+  assert.match(html, /on the path to &lt;b&gt;x&lt;\/b&gt;/);
+  assert.match(html, /halfway along the path/);
+  assert.match(html, /highest usable frequency for this path/);
+  assert.doesNotMatch(html, /<b>x/);
+  assert.doesNotMatch(P.tableHtml(P.outlook({ ...UK, sfi: 150, now: at(2026, 12, 13, 12), hours: 3 })), /path/);
+});

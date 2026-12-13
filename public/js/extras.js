@@ -245,15 +245,38 @@
   /* ============================== 2b. band outlook, next 12 hours ============================== */
   // Worked out on this device by propfc.js from the Sun over your locator, today's solar flux (from /api/solar,
   // which the page already fetches) and the Kp forecast above. No extra requests.
+  // A DX target (part 2): judge the path from your locator to a far-away place instead of your own sky.
+  const PFC_KEY = "bw-outlook";
+  const pfcCfg = Object.assign({ to: "", loc: "" }, get(PFC_KEY, {}));
   let outlookKey = "";
+  function pfcTarget() { return window.PropFc ? PropFc.target(pfcCfg.to, pfcCfg.loc) : null; }
   function outlookPanel() {
     const sw = (cls, text) => mk("span", {}, mk("i", { class: `pfc-c ${cls}`, "aria-hidden": "true" }), text);
+    const list = (window.PropFc && PropFc.TARGETS) || [];
+    const pick = mk("select", { id: "pfcTo", "aria-label": "Band outlook to" },
+      mk("option", { value: "", text: "Anywhere (my own sky)" }),
+      list.map(([id, label]) => mk("option", { value: id, text: label })),
+      mk("option", { value: "loc", text: "A locator…" }));
+    pick.value = pfcCfg.to;
+    if (pick.value !== pfcCfg.to) pick.value = "";
+    const loc = mk("input", { id: "pfcLoc", type: "text", maxlength: "6", size: "7", placeholder: "FN20", autocomplete: "off", spellcheck: "false", "aria-label": "Their locator, 4 or 6 characters", value: pfcCfg.loc });
+    const locWrap = mk("label", { id: "pfcLocWrap" }, " Locator ", loc);
+    locWrap.hidden = pick.value !== "loc";
+    pick.addEventListener("change", () => {
+      pfcCfg.to = pick.value; put(PFC_KEY, pfcCfg);
+      locWrap.hidden = pick.value !== "loc";
+      if (pick.value === "loc") loc.focus();
+      renderOutlook(true);
+    });
+    loc.addEventListener("input", () => { pfcCfg.loc = loc.value.trim(); put(PFC_KEY, pfcCfg); renderOutlook(true); });
     return panel("secOutlook", "Band outlook: next 12 hours",
       mk("p", { class: "bwx-note", text: "Which bands should be open from your locator, hour by hour. HamShack works it out from where the Sun is, today's solar flux and NOAA's Kp forecast. It's a rough guide, not a promise." }),
+      mk("div", { class: "bwx-ctl pfc-to" }, mk("label", { for: "pfcTo", text: "To " }), pick, locWrap),
       mk("div", { id: "pfcBody" }),
       mk("p", { class: "bwx-note pfc-key" }, sw("pfc-open", "Open"), sw("pfc-marg", "Marginal"), sw("pfc-shut", "Closed"),
         mk("span", { text: "Hours are UTC. Rest on (or tap) a square to see why." })),
-      mk("p", { class: "bwx-note", text: "It can't see sporadic E, aurora or a busy contest, so 10 m and 6 m can open when it says Closed, especially in summer. \"Spots now\" is what the live spots say at this moment, to compare. MUF is the highest usable frequency for a long hop (about 3000 km), in MHz." }));
+      mk("p", { class: "bwx-note", text: "It can't see sporadic E, aurora or a busy contest, so 10 m and 6 m can open when it says Closed, especially in summer. \"Spots now\" is what the live spots say at this moment, to compare. MUF is the highest usable frequency for a long hop (about 3000 km), in MHz." }),
+      mk("p", { class: "bwx-note", text: "Pick a place under \"To\" to judge the path there (the short way round) instead of your own sky: the far end's daylight and darkness count too." }));
   }
   function renderOutlook(force) {
     const box = byId("pfcBody"); const a = A();
@@ -262,19 +285,25 @@
     const now = Date.now();
     const live = {};
     if (a.spots && Array.isArray(a.bands)) for (const x of a.bands) live[x.b] = statusOf(x);
-    const key = [Math.floor(now / 36e5), sfi, kpNow, a.home.lat.toFixed(2), a.home.lon.toFixed(2), fc.at, JSON.stringify(live)].join("|");
+    const tg = pfcTarget();
+    const key = [Math.floor(now / 36e5), sfi, kpNow, a.home.lat.toFixed(2), a.home.lon.toFixed(2), fc.at, JSON.stringify(live), pfcCfg.to, tg ? tg.label : ""].join("|");
     if (!force && key === outlookKey) return; // nothing changed: leave the chart alone (keeps a tooltip open)
     outlookKey = key;
-    const out = PropFc.outlook({ lat: a.home.lat, lon: a.home.lon, sfi, kpNow, kpRows: fc.rows || [], now, hours: 12 });
+    const out = PropFc.outlook({ lat: a.home.lat, lon: a.home.lon, sfi, kpNow, kpRows: fc.rows || [], now, hours: 12, target: tg });
     const first = out.hours[0], best = PropFc.bestBand(first), later = PropFc.changes(out, 4);
     const facts = mk("div", { class: "bwx-facts" },
-      mk("div", {}, mk("b", { text: best ? nameOf(best) : "–" }), mk("small", { text: "Best band this hour" })),
-      mk("div", {}, mk("b", { text: `${Math.round(first.muf)} MHz` }), mk("small", { text: "Highest usable frequency now" })),
+      mk("div", {}, mk("b", { text: best ? nameOf(best) : "–" }), mk("small", { text: tg ? `Best band to ${tg.label} this hour` : "Best band this hour" })),
+      mk("div", {}, mk("b", { text: `${Math.round(first.muf)} MHz` }), mk("small", { text: tg ? "Highest usable frequency on this path now" : "Highest usable frequency now" })),
+      out.path ? mk("div", {}, mk("b", { text: `${Math.round(out.path.km).toLocaleString()} km` }),
+        mk("small", { text: `Beam ${out.path.bearing}°, about ${out.path.hops} hop${out.path.hops === 1 ? "" : "s"}` })) : null,
       mk("div", {}, mk("b", { text: Number.isFinite(sfi) ? String(Math.round(sfi)) : "–" }), mk("small", { text: "Solar flux (SFI)" })));
     const wrap = mk("div", { class: "pfc-wrap" });
     const localTime = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    wrap.innerHTML = PropFc.tableHtml(out, { now: a.spots ? live : null, localTime }); // built only from numbers and HamShack's own words
+    // "Spots now" is about bands heard anywhere, so it only shows for your own sky, not for a path.
+    wrap.innerHTML = PropFc.tableHtml(out, { now: a.spots && !tg ? live : null, localTime }); // built only from numbers and HamShack's own words
     const kids = [facts, wrap];
+    if (pfcCfg.to === "loc" && !tg) kids.unshift(mk("p", { class: "bwx-note", text: pfcCfg.loc ? `"${pfcCfg.loc}" isn't a locator yet: type 4 or 6 characters, like FN20 or FN20xr. Showing your own sky for now.` : "Type their locator (4 or 6 characters, like FN20). Showing your own sky for now." }));
+    if (out.path && out.path.km < 600) kids.push(mk("p", { class: "bwx-note", text: "That's close by: this is for short-range (NVIS) contacts, where the low bands do best." }));
     if (!Number.isFinite(sfi)) kids.push(mk("p", { class: "bwx-note", text: "Waiting for today's solar flux, so this uses a middling Sun for now." }));
     kids.push(later.length ? mk("ul", { class: "pfc-next small" }, later.map((l) => mk("li", { text: l })))
       : mk("p", { class: "bwx-note", text: "No big changes expected in the next 12 hours." }));

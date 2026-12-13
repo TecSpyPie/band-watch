@@ -1,6 +1,14 @@
 # What's new
 
 ## Next (not released)
+- **Band outlook to a far-away place.** The Band outlook panel has a new **To** list: pick a place such as USA east
+  coast, Japan, Australia or the Canary Islands, or choose **A locator…** and type theirs (like FN20), and the chart
+  shows which bands should be open on the path from you to there, hour by hour, instead of just your own sky. It
+  counts daylight and darkness at both ends (when your end is dark and theirs is in daylight, the dark end holds the
+  path back), the low bands are soaked up if either end is in daylight, a geomagnetic storm hurts a path over the
+  pole more, and a short path needs a lower band than a long one. Above the chart: the distance, the beam heading
+  and about how many hops. Still worked out on your computer from the Sun, the solar flux and NOAA's Kp forecast, so
+  it asks nothing new of anyone. Your pick is remembered (and kept in settings profiles). No server change.
 - **The Listen panel keeps up with your radio after Digital voice.** Pressing a C4FM channel in the Digital voice
   add-on moved the radio, but the Listen panel (and the scope and band plan) stayed on the old frequency, because
   HamShack ignored the radio's answer for a moment after changing it and then never looked again. Now it catches up

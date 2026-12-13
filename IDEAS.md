@@ -5,6 +5,20 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **13 Dec 2026: band outlook, part 2: a DX target.** First in "Next in line". Why: "is 20 m open?" really means
+  "is 20 m open to *there*?". A **To** list in the Band outlook panel (14 places, or a typed locator) makes the chart
+  judge the path instead of your own sky. Why this way: it's the usual short-cut method (as in the old CCIR/ITU
+  approach), simple enough to check by hand and still no new data source: a path up to 4000 km is judged at its
+  middle; a longer one at two points 2000 km in from each end, and the worse one decides the MUF; the MUF for a
+  shorter hop is lower (a "hop factor" from 1 straight up to 3.3 for a 4000 km hop); the D layer counts wherever the
+  path comes down through it (both ends and between hops), with a little more loss for each extra hop; the storm
+  factor uses the point of the path nearest a pole. Checked by eye for UK to 14 places on a December day at SFI 150
+  (UK to New York open in the afternoon and shut on 20 m at night, UK to Japan best in the morning, the far end's
+  daylight soaking up 80 m). "Spots now" is hidden for a path (the spots are for anywhere). Files:
+  `public/js/propfc.js` (`path`, `estimatePath`, `target`, `TARGETS`, tested in `test/propfc.test.js`), the picker in
+  `public/js/extras.js` (saved as `bw-outlook`, added to settings profiles), browser test "band outlook…". No server
+  change. Ideas for later: the long path (the other way round the world), and the path to a DX cluster spot with one
+  click.
 - **11 Dec 2026: the failing browser tests (small fixes and polish).** First in "Next in line". Why: a test that
   always fails hides the one that starts failing for a real reason. Each was looked at on its own:
   **"Digital voice add-on"** found a real bug: after HamShack moves the radio (`dvTune` sets `rig.lastSet`), the
@@ -99,5 +113,4 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. Band outlook, part 2 (optional): a DX target (pick a place, judge the path's midpoint).
-2. More small fixes and polish found while reading the code (and a "Confirmed only" filter in the log, from 5 Dec).
+1. More small fixes and polish found while reading the code (and a "Confirmed only" filter in the log, from 5 Dec).
