@@ -5,6 +5,17 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **15 Dec 2026: a "Show" list in the logbook (Confirmed only, and the rest).** First in "Next in line" (the
+  "Confirmed only" filter from 5 Dec). Why: once a LoTW report is loaded, the next question is "which ones are
+  confirmed?" (and "which haven't I sent yet?"), and the log only had a text search. Why this way: one small list next
+  to the search box rather than six buttons, kept for this visit only (like the search), and it works together with
+  the search. It reuses the marks the upload helper already keeps (`lotwS`, `lotwR`, `clS`, and `qrz`), so nothing
+  new is stored or fetched. A contact confirmed through a LoTW report but never marked sent counts as confirmed, not
+  as "not sent". Export ADIF still saves the whole log on purpose (it's the backup). The count line now adds "N
+  confirmed on LoTW". Files: `LogUpload.SHOW` and `show` in `public/js/upload-data.js` (tested in
+  `test/upload.test.js`), the list in `public/js/logbook.js` and `index.html`, steps added to the browser test
+  "logbook: upload helper…", help (Logbook > Show only some contacts). No server change. Ideas for later: DXCC
+  counts from confirmed contacts (a "worked / confirmed" line in the Worked map), and "Export what's shown".
 - **13 Dec 2026: band outlook, part 2: a DX target.** First in "Next in line". Why: "is 20 m open?" really means
   "is 20 m open to *there*?". A **To** list in the Band outlook panel (14 places, or a typed locator) makes the chart
   judge the path instead of your own sky. Why this way: it's the usual short-cut method (as in the old CCIR/ITU
@@ -113,4 +124,6 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Next in line
 
-1. More small fixes and polish found while reading the code (and a "Confirmed only" filter in the log, from 5 Dec).
+1. More small fixes and polish found while reading the code.
+2. Worked map: confirmed countries and grids next to worked ones (from the LoTW marks).
+3. Band outlook: the long path, and the path to a DX cluster spot with one click.
