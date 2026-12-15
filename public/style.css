@@ -410,6 +410,7 @@ table.sattab tr.satup td{background:color-mix(in srgb,var(--warm) 14%,transparen
 .lgbtns{display:flex;gap:14px;align-items:center;flex-wrap:wrap;grid-column:1 / -1}
 .lgtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .lgtools input[type=search]{flex:1;min-width:160px}
+.lgtools select{max-width:100%}
 .lgwrap{max-height:380px;overflow:auto;position:relative}
 .lgtab{width:100%;border-collapse:collapse;font-size:.8125rem}
 .lgtab th,.lgtab td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}

@@ -106,3 +106,22 @@ test("a LoTW report marks confirmations, matching within 30 minutes and by the m
   assert.strictEqual(again.already, 3);
   assert.strictEqual(q[0].lotwS, "20261205", "the sent date isn't moved");
 });
+
+test("the logbook's Show list keeps confirmed, waiting and not-sent contacts apart", () => {
+  const q = log();
+  q[0].lotwS = "20261203"; q[0].lotwR = "20261204"; q[0].clS = "20261203"; q[0].qrz = true;
+  q[1].lotwS = "20261203";
+  q[2].lotwR = "20261204"; // confirmed through a report, never marked sent here
+  q[3].clS = "20261203";
+  const ids = (which) => U.show(q, which).map((x) => x.id).join("");
+  assert.strictEqual(ids("all"), "abcde");
+  assert.strictEqual(ids("lotwOk"), "ac");
+  assert.strictEqual(ids("lotwWait"), "b");
+  assert.strictEqual(ids("lotwNo"), "de");
+  assert.strictEqual(ids("clNo"), "bce");
+  assert.strictEqual(ids("qrzNo"), "bcde");
+  assert.strictEqual(ids("nonsense"), "abcde", "an unknown choice shows everything");
+  assert.strictEqual(U.show([null, q[0]], "lotwOk").length, 1, "a broken entry is skipped");
+  assert.deepStrictEqual(U.SHOW.map((f) => f.id), ["all", "lotwOk", "lotwWait", "lotwNo", "clNo", "qrzNo"]);
+  assert.ok(U.SHOW.every((f) => /^[A-Z][a-z ,A-Z]+$/.test(f.label)), "plain words");
+});

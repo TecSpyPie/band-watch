@@ -7,7 +7,7 @@ const LOG_KEY = "bw-log";
 const LOG_MODES = ["SSB", "CW", "FT8", "FT4", "WSPR", "AM", "FM", "RTTY", "PSK31", "JS8", "SSTV", "DIGITALVOICE"];
 // ADIF puts some modes under a parent mode with a submode.
 const ADIF_SUBMODE = { FT4: "MFSK", JS8: "MFSK", PSK31: "PSK" };
-const log = { qsos: [], search: "", editing: null };
+const log = { qsos: [], search: "", show: "all", editing: null };
 
 function loadLog() {
   try {
@@ -188,7 +188,8 @@ function renderLog() {
   const tb = $("lgRows");
   if (!tb) return;
   const s = log.search.trim().toUpperCase();
-  const rows = s ? log.qsos.filter((q) => [q.call, q.grid, q.ref, q.name, q.qth, q.band, q.mode].some((v) => String(v || "").toUpperCase().includes(s))) : log.qsos;
+  const kept = LogUpload.show(log.qsos, log.show);
+  const rows = s ? kept.filter((q) => [q.call, q.grid, q.ref, q.name, q.qth, q.band, q.mode].some((v) => String(v || "").toUpperCase().includes(s))) : kept;
   tb.innerHTML = rows.slice(0, 100).map((q) => `<tr>
       <td>${q.date.slice(0, 4)}-${q.date.slice(4, 6)}-${q.date.slice(6)} ${q.time.slice(0, 2)}:${q.time.slice(2)}</td>
       <td>${callLink(q.call)}${q.qrz ? ' <span class="qrzsent" title="Sent to your QRZ logbook">QRZ ✓</span>' : ""}${q.lotwR ? ' <span class="qrzsent lotwok" title="Confirmed on LoTW">LoTW ✓</span>' : q.lotwS ? ' <span class="qrzsent" title="Sent to LoTW, not confirmed yet">LoTW</span>' : ""}${q.clS ? ' <span class="qrzsent" title="Sent to Club Log">Club Log</span>' : ""}</td><td>${esc(q.band || "")}</td><td>${Number(q.kHz).toLocaleString()}</td><td>${esc(q.mode)}</td>
@@ -196,14 +197,21 @@ function renderLog() {
       <td>${esc([q.name, q.ref, q.note].filter(Boolean).join(" · "))}</td>
       <td class="lgact"><button type="button" class="linkbtn" data-edit="${esc(q.id)}">Edit</button>
         <button type="button" class="linkbtn" data-del="${esc(q.id)}" aria-label="Delete ${esc(q.call)}">Delete</button></td>
-    </tr>`).join("") || `<tr><td colspan="9" class="muted small">${log.qsos.length ? "No contacts match." : "No contacts logged yet. Click Log on a decode or an activator, or fill in the form."}</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="9" class="muted small">${log.qsos.length ? (log.show !== "all" && !kept.length ? `No contacts in "${esc(lgShowWords())}". Pick All contacts to see the rest.` : "No contacts match.") : "No contacts logged yet. Click Log on a decode or an activator, or fill in the form."}</td></tr>`;
   const calls = new Set(log.qsos.map((q) => baseCall(q.call)));
   const grids = new Set(log.qsos.map((q) => String(q.grid || "").slice(0, 4)).filter(Boolean));
   renderQrzLog();
   if (typeof renderUpload === "function") renderUpload();
+  const confirmed = log.qsos.filter((q) => q.lotwR).length;
   $("lgCount").textContent = log.qsos.length
-    ? `${log.qsos.length} contact${log.qsos.length === 1 ? "" : "s"}, ${calls.size} station${calls.size === 1 ? "" : "s"}, ${grids.size} grid square${grids.size === 1 ? "" : "s"}${rows.length < log.qsos.length ? ` (${rows.length} shown)` : ""}`
+    ? `${log.qsos.length} contact${log.qsos.length === 1 ? "" : "s"}, ${calls.size} station${calls.size === 1 ? "" : "s"}, ${grids.size} grid square${grids.size === 1 ? "" : "s"}${confirmed ? `, ${confirmed} confirmed on LoTW` : ""}${rows.length < log.qsos.length ? ` (${rows.length} shown)` : ""}`
     : "";
+}
+
+/** The "Show" choice's words, for the empty-list line. */
+function lgShowWords() {
+  const f = LogUpload.SHOW.find((x) => x.id === log.show);
+  return f ? f.label : "";
 }
 
 /* ---------- ADIF ---------- */
@@ -423,6 +431,8 @@ function setupLog() {
   $("lgForm").addEventListener("submit", logSubmit);
   $("lgForm").addEventListener("reset", () => { log.editing = null; $("lgSave").textContent = "Log it"; });
   $("lgSearch").addEventListener("input", () => { log.search = $("lgSearch").value; renderLog(); });
+  $("lgShow").innerHTML = LogUpload.SHOW.map((f) => `<option value="${f.id}">${f.label}</option>`).join("");
+  $("lgShow").addEventListener("change", () => { log.show = $("lgShow").value; renderLog(); });
   $("lgExport").addEventListener("click", logExport);
   $("lgImportBtn").addEventListener("click", () => $("lgImport").click());
   $("lgImport").addEventListener("change", () => { logImport($("lgImport").files[0]); $("lgImport").value = ""; });

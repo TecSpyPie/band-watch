@@ -198,5 +198,20 @@
     };
   }
 
-  return { SERVICES, MATCH_MINUTES, parseAdif, isLotwReport, statusFromAdif, statusToAdif, unsent, markSent, clearSent, keyChanged, modeGroup, applyLotwReport, summary };
+  /* The logbook's "Show" list: which contacts to list, by where they've been sent and confirmed. */
+  const SHOW = [
+    { id: "all", label: "All contacts", test: () => true },
+    { id: "lotwOk", label: "Confirmed on LoTW", test: (q) => Boolean(q.lotwR) },
+    { id: "lotwWait", label: "Sent to LoTW, not confirmed yet", test: (q) => Boolean(q.lotwS) && !q.lotwR },
+    { id: "lotwNo", label: "Not sent to LoTW", test: (q) => !q.lotwS && !q.lotwR },
+    { id: "clNo", label: "Not sent to Club Log", test: (q) => !q.clS },
+    { id: "qrzNo", label: "Not sent to QRZ", test: (q) => !q.qrz },
+  ];
+  /** The contacts the "Show" list keeps (an unknown choice keeps them all). */
+  function show(qsos, id) {
+    const f = SHOW.find((x) => x.id === id) || SHOW[0];
+    return qsos.filter((q) => q && f.test(q));
+  }
+
+  return { SERVICES, MATCH_MINUTES, SHOW, show, parseAdif, isLotwReport, statusFromAdif, statusToAdif, unsent, markSent, clearSent, keyChanged, modeGroup, applyLotwReport, summary };
 });

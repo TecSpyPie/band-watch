@@ -1,6 +1,11 @@
 # What's new
 
 ## Next (not released)
+- **Logbook: show only confirmed contacts (or only the ones not sent yet).** A new **Show** list next to the
+  logbook's search box: All contacts, Confirmed on LoTW, Sent to LoTW but not confirmed yet, Not sent to LoTW, Not
+  sent to Club Log, or Not sent to QRZ. It works with the search box (for example, every confirmed 20m contact), and
+  the line under the Logbook title now also says how many contacts are confirmed on LoTW. Export ADIF still saves the
+  whole log. Browser only; no server change.
 - **Band outlook to a far-away place.** The Band outlook panel has a new **To** list: pick a place such as USA east
   coast, Japan, Australia or the Canary Islands, or choose **A locator…** and type theirs (like FN20), and the chart
   shows which bands should be open on the path from you to there, hour by hour, instead of just your own sky. It

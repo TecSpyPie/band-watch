@@ -2817,6 +2817,22 @@ test("logbook: upload helper saves new contacts for LoTW and Club Log, marks the
   await page.waitForFunction(() => /LoTW report lotwreport.adi: 1 new confirmation \(G4ABC\), 1 in LoTW, waiting for the other station, 1 not in this log\./.test($("ulMsg").textContent));
   assert.match(await page.textContent("#lgRows"), /LoTW ✓/);
   assert.match(await page.textContent("#ul-lotw-count"), /1 confirmed on LoTW/);
+  // Show: only the confirmed ones, only the ones waiting, then all again; the count says how many are confirmed
+  assert.match(await page.textContent("#lgCount"), /3 contacts, .*1 confirmed on LoTW/);
+  await page.selectOption("#lgShow", "lotwOk");
+  assert.deepEqual(await page.$$eval("#lgRows [data-edit]", (b) => b.map((x) => x.dataset.edit)), ["q1"]);
+  assert.match(await page.textContent("#lgCount"), /\(1 shown\)/);
+  await page.selectOption("#lgShow", "lotwWait");
+  assert.deepEqual(await page.$$eval("#lgRows [data-edit]", (b) => b.map((x) => x.dataset.edit)), ["q2"]);
+  await page.selectOption("#lgShow", "lotwNo");
+  assert.deepEqual(await page.$$eval("#lgRows [data-edit]", (b) => b.map((x) => x.dataset.edit)), ["q3"]);
+  await page.fill("#lgSearch", "W1AW");
+  assert.match(await page.textContent("#lgRows"), /No contacts match\./);
+  await page.fill("#lgSearch", "");
+  await page.selectOption("#lgShow", "clNo");
+  assert.match(await page.textContent("#lgRows"), /No contacts in "Not sent to Club Log"\. Pick All contacts/);
+  await page.selectOption("#lgShow", "all");
+  assert.equal(await page.locator("#lgRows [data-edit]").count(), 3);
   // The same report through Import ADIF isn't added as contacts
   await page.setInputFiles("#lgImport", { name: "lotwreport.adi", mimeType: "text/plain", buffer: Buffer.from(report) });
   await page.waitForFunction(() => /no new confirmations, 1 confirmed before/.test($("lgMsg").textContent));
