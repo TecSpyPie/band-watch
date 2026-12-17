@@ -5,6 +5,16 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **17 Dec 2026: Worked map, confirmed next to worked.** Next in "Next in line" (after small fixes). Why: the logbook
+  knows which contacts LoTW has confirmed, but not the question that matters for awards: which *countries* still need
+  one? Why this way: it reuses the `lotwR` / `lotwS` marks, so nothing new is stored or fetched. **All worked /
+  Confirmed / Still to confirm** works with the band buttons, and pressing a country lists its contacts and what each
+  is waiting for. The sums and the prefix table moved from `round2.js` to `public/js/worked-data.js` so they can be
+  tested (`test/worked.test.js`), which showed up wrong countries (RK3, R0/R9, UK club calls, M/DL1ABC, /MM), now
+  fixed. The map used to redraw only when a contact was added; it now also notices edits and confirmations. Browser
+  test "worked map…". No server change. Not yet tried with a real LoTW report. Still a guide, not a DXCC count: a few
+  Russian regions in UA8/UA9 count as Europe for DXCC but show as Asiatic here. Ideas for later: use the country LoTW
+  gives in a detailed report, and a country-by-band table.
 - **15 Dec 2026: a "Show" list in the logbook (Confirmed only, and the rest).** First in "Next in line" (the
   "Confirmed only" filter from 5 Dec). Why: once a LoTW report is loaded, the next question is "which ones are
   confirmed?" (and "which haven't I sent yet?"), and the log only had a text search. Why this way: one small list next
@@ -125,5 +135,5 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 ## Next in line
 
 1. More small fixes and polish found while reading the code.
-2. Worked map: confirmed countries and grids next to worked ones (from the LoTW marks).
+2. Worked map: a country-by-band table (worked / confirmed in each square).
 3. Band outlook: the long path, and the path to a DX cluster spot with one click.

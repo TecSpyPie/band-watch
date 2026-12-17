@@ -1,6 +1,15 @@
 # What's new
 
 ## Next (not released)
+- **Worked map: what's confirmed, and what's still to confirm.** The Worked map now shows how many of your contacts,
+  countries and grid squares LoTW has confirmed. Confirmed squares have their own colour and confirmed countries a ✓.
+  Pick **Still to confirm** to see only the countries you've worked but not had confirmed, on all bands or just one.
+  Press a country to list its contacts and what each is waiting for: confirmed, sent to LoTW, or not sent yet. It uses
+  the marks from **Load LoTW report** in the logbook, and updates by itself when you load one. Bands are now in order.
+  Browser only; no server change. New `public/js/worked-data.js`, with tests.
+- **Countries on the Worked map put right.** Russian calls such as RK3ABC no longer count as "Other", R0 and R9 calls
+  count as Asiatic Russia, Kaliningrad is separate, UK club calls (GS, GC, GN and so on) count for their own nation, a
+  visitor such as M/DL1ABC counts for the country they're in, and stations at sea or in the air (/MM, /AM) for none.
 - **Logbook: show only confirmed contacts (or only the ones not sent yet).** A new **Show** list next to the
   logbook's search box: All contacts, Confirmed on LoTW, Sent to LoTW but not confirmed yet, Not sent to LoTW, Not
   sent to Club Log, or Not sent to QRZ. It works with the search box (for example, every confirmed 20m contact), and
