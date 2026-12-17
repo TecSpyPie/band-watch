@@ -33,6 +33,7 @@
 .bwm-map{width:100%;height:auto;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .bwm-land{fill:var(--grid);stroke:none}
 .bwm-gridsq{fill:var(--cool);opacity:.75}
+.bwm-gridsq.ok{fill:var(--warm);opacity:1;stroke:var(--text);stroke-width:.25}
 .bwm-home{fill:var(--text);stroke:var(--surface);stroke-width:.6}
 .bwm-path{stroke:var(--cool);stroke-width:.35;opacity:.45;fill:none}
 .bwm-stats{display:flex;gap:24px;flex-wrap:wrap;margin:10px 0}
@@ -42,6 +43,16 @@
 .bwm-chips span{font-size:.8125rem;border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--surface)}
 .bwm-chips button{font:500 .8125rem Barlow,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:3px 10px;cursor:pointer}
 .bwm-chips button[aria-pressed="true"]{background:var(--cool);border-color:var(--cool);color:var(--bg)}
+.bwm-chips button.ok{border-color:var(--warm)}
+.bwm-chips button[aria-expanded="true"]{box-shadow:0 0 0 2px var(--cool)}
+.bwm-stats .bwm-okn{display:block}
+.bwm-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0;font-size:.8125rem;color:var(--muted)}
+.bwm-key span{display:inline-flex;align-items:center;gap:6px}
+.bwm-key i{width:14px;height:9px;background:var(--cool);opacity:.75}
+.bwm-key i.ok{background:var(--warm);opacity:1;outline:1px solid var(--text)}
+.bwm-detail{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;margin:8px 0;font-size:.875rem}
+.bwm-detail ul{margin:4px 0;padding-left:18px}
+.bwm-detail li{overflow-wrap:anywhere}
 .bwk-list{list-style:none;margin:6px 0;padding:0}
 .bwk-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bwk-list li.on{box-shadow:inset 3px 0 0 var(--warm);padding-left:8px}
@@ -105,93 +116,73 @@
   }
 
   /* ============================== 2. worked map ============================== */
-  // Common DXCC-style prefixes -> country, most specific first. Not a full DXCC list; unknown prefixes count as "Other".
-  const COUNTRY = [
-    [/^(GW|MW|2W)/, "Wales"], [/^(GM|MM|2M)/, "Scotland"], [/^(GI|MI|2I)/, "Northern Ireland"], [/^(GD|MD|2D)/, "Isle of Man"],
-    [/^(GJ|MJ|2J)/, "Jersey"], [/^(GU|MU|2U)/, "Guernsey"], [/^(G|M|2E)/, "England"], [/^EI|^EJ/, "Ireland"],
-    [/^(DA|DB|DC|DD|DF|DG|DH|DJ|DK|DL|DM|DN|DO|DP|DQ|DR)/, "Germany"], [/^(F|TM)/, "France"], [/^(I|IU|IZ)/, "Italy"],
-    [/^(EA6|EB6|EC6|ED6|EH6)/, "Balearic Is."], [/^(EA8|EB8|EC8|ED8|EH8)/, "Canary Is."], [/^(EA|EB|EC|ED|EE|EF|EG|EH)/, "Spain"],
-    [/^CT3/, "Madeira"], [/^CU/, "Azores"], [/^CT|^CS/, "Portugal"], [/^(PA|PB|PC|PD|PE|PF|PG|PH|PI)/, "Netherlands"],
-    [/^O[NOPQRST]/, "Belgium"], [/^LX/, "Luxembourg"], [/^OZ|^5[PQ]/, "Denmark"], [/^OY/, "Faroe Is."], [/^OX/, "Greenland"],
-    [/^(SM|SA|SB|SC|SD|SE|SF|SG|SH|SI|SJ|SK|SL|7S|8S)/, "Sweden"], [/^(LA|LB|LC|LD|LE|LF|LG|LH|LI|LJ|LK|LL|LM|LN)/, "Norway"],
-    [/^OH0/, "Aland Is."], [/^O[FGHIJ]/, "Finland"], [/^TF/, "Iceland"], [/^HB0/, "Liechtenstein"], [/^HB|^HE/, "Switzerland"], [/^OE/, "Austria"],
-    [/^(SP|SQ|SN|SO|3Z|HF)/, "Poland"], [/^OK|^OL/, "Czech Republic"], [/^OM/, "Slovakia"], [/^HA|^HG/, "Hungary"],
-    [/^Y[O-R]/, "Romania"], [/^LZ/, "Bulgaria"], [/^S5/, "Slovenia"], [/^9A/, "Croatia"], [/^E7/, "Bosnia-Herzegovina"],
-    [/^YU|^YT/, "Serbia"], [/^4O/, "Montenegro"], [/^Z3/, "North Macedonia"], [/^ZA/, "Albania"], [/^S[V-Z]5/, "Dodecanese"],
-    [/^SV9|^SX9/, "Crete"], [/^S[V-Z]|^J4/, "Greece"], [/^5B|^C4|^H2|^P3/, "Cyprus"], [/^9H/, "Malta"], [/^T7/, "San Marino"],
-    [/^HV/, "Vatican"], [/^3A/, "Monaco"], [/^C3/, "Andorra"], [/^ZB/, "Gibraltar"], [/^TA|^TC|^YM/, "Turkey"],
-    [/^ES/, "Estonia"], [/^YL/, "Latvia"], [/^LY/, "Lithuania"], [/^EW|^EU/, "Belarus"], [/^U[R-Z]|^E[M-O]/, "Ukraine"],
-    [/^ER/, "Moldova"], [/^4[JK]/, "Azerbaijan"], [/^4L/, "Georgia"], [/^EK/, "Armenia"], [/^UN|^U[N-Q]/, "Kazakhstan"],
-    [/^(UA9|UA0|RA9|RA0|R[0-9A-Z]9|R[0-9A-Z]0|U[A-I]9|U[A-I]0)/, "Asiatic Russia"], [/^(UA|RA|RU|RV|RW|RX|RZ|R\d|U[A-I])/, "European Russia"],
-    [/^4X|^4Z/, "Israel"], [/^JY/, "Jordan"], [/^OD/, "Lebanon"], [/^HZ|^7Z|^8Z/, "Saudi Arabia"], [/^A6/, "UAE"], [/^A7/, "Qatar"],
-    [/^A9/, "Bahrain"], [/^9K/, "Kuwait"], [/^A4/, "Oman"], [/^EP|^EQ/, "Iran"], [/^YI/, "Iraq"], [/^AP/, "Pakistan"],
-    [/^VU|^AT|^8T|^8U/, "India"], [/^4S/, "Sri Lanka"], [/^S2/, "Bangladesh"], [/^9N/, "Nepal"], [/^HS|^E2/, "Thailand"],
-    [/^XV|^3W/, "Vietnam"], [/^9M2|^9M4/, "West Malaysia"], [/^9M6|^9M8/, "East Malaysia"], [/^9V/, "Singapore"],
-    [/^Y[B-H]/, "Indonesia"], [/^D[U-Z]|^4[D-I]/, "Philippines"], [/^BV/, "Taiwan"], [/^VR/, "Hong Kong"], [/^XX9/, "Macao"],
-    [/^B/, "China"], [/^H[LM]|^D[S-T]|^6[K-N]/, "South Korea"], [/^J[A-S]|^7[J-N]|^8[J-N]/, "Japan"], [/^UA0|^R0/, "Asiatic Russia"],
-    [/^VK9N/, "Norfolk I."], [/^VK|^AX/, "Australia"], [/^ZL|^ZM/, "New Zealand"], [/^FK/, "New Caledonia"], [/^FO/, "French Polynesia"],
-    [/^KH6|^NH6|^WH6|^AH6/, "Hawaii"], [/^KL7|^NL7|^WL7|^AL7/, "Alaska"], [/^KP4|^NP4|^WP4|^KP3|^NP3/, "Puerto Rico"], [/^KH2/, "Guam"],
-    [/^(K|W|N|A[A-L])/, "United States"], [/^V[A-G]|^VO|^VY|^C[F-K]|^CY|^CZ|^X[J-O]/, "Canada"], [/^X[A-I]|^4[A-C]|^6[D-J]/, "Mexico"],
-    [/^TI|^TE/, "Costa Rica"], [/^TG|^TD/, "Guatemala"], [/^HP|^H[O-P]|^3E|^3F/, "Panama"], [/^YN|^H6|^H7/, "Nicaragua"],
-    [/^HR|^HQ/, "Honduras"], [/^YS|^HU/, "El Salvador"], [/^V3/, "Belize"], [/^CO|^CM|^CL|^T4/, "Cuba"], [/^6Y/, "Jamaica"],
-    [/^HI/, "Dominican Rep."], [/^HH/, "Haiti"], [/^8P/, "Barbados"], [/^9Y|^9Z/, "Trinidad & Tobago"], [/^J3/, "Grenada"],
-    [/^J6/, "St Lucia"], [/^J7/, "Dominica"], [/^J8/, "St Vincent"], [/^V2/, "Antigua"], [/^V4/, "St Kitts & Nevis"],
-    [/^C6/, "Bahamas"], [/^VP9/, "Bermuda"], [/^VP5/, "Turks & Caicos"], [/^ZF/, "Cayman Is."], [/^PJ2|^PJ4/, "Curacao/Bonaire"],
-    [/^P4/, "Aruba"], [/^FM/, "Martinique"], [/^FG/, "Guadeloupe"], [/^FY/, "French Guiana"], [/^PZ/, "Suriname"], [/^8R/, "Guyana"],
-    [/^Y[V-Y]|^4M/, "Venezuela"], [/^HK|^HJ|^5[JK]/, "Colombia"], [/^HC|^HD/, "Ecuador"], [/^O[A-C]/, "Peru"], [/^CP/, "Bolivia"],
-    [/^ZP/, "Paraguay"], [/^C[V-X]/, "Uruguay"], [/^CE0Y|^CE0Z/, "Easter I."], [/^C[A-E]|^3G|^XQ|^XR/, "Chile"],
-    [/^L[O-W]|^AY|^AZ/, "Argentina"], [/^P[P-Y]|^Z[V-Z]/, "Brazil"], [/^VP8/, "Falkland Is."],
-    [/^CN|^5C|^5D|^5E|^5F|^5G/, "Morocco"], [/^7X/, "Algeria"], [/^3V|^TS/, "Tunisia"], [/^5A/, "Libya"], [/^SU|^SS/, "Egypt"],
-    [/^ST/, "Sudan"], [/^ET/, "Ethiopia"], [/^5Z|^5Y/, "Kenya"], [/^5H|^5I/, "Tanzania"], [/^5X/, "Uganda"], [/^9X/, "Rwanda"],
-    [/^Z2/, "Zimbabwe"], [/^9J/, "Zambia"], [/^7Q/, "Malawi"], [/^C9/, "Mozambique"], [/^A2/, "Botswana"], [/^V5/, "Namibia"],
-    [/^Z[R-U]|^S8/, "South Africa"], [/^7P/, "Lesotho"], [/^3DA/, "Eswatini"], [/^5R/, "Madagascar"], [/^3B8/, "Mauritius"],
-    [/^FR/, "Reunion"], [/^S7/, "Seychelles"], [/^D4/, "Cape Verde"], [/^6W/, "Senegal"], [/^C5/, "Gambia"], [/^9L/, "Sierra Leone"],
-    [/^EL|^5L|^6Z/, "Liberia"], [/^TU/, "Cote d'Ivoire"], [/^9G/, "Ghana"], [/^5V/, "Togo"], [/^TY/, "Benin"], [/^5N/, "Nigeria"],
-    [/^TJ/, "Cameroon"], [/^TR/, "Gabon"], [/^TN/, "Congo"], [/^9Q|^9O|^9P|^9R|^9S|^9T/, "DR Congo"], [/^D2|^D3/, "Angola"],
-    [/^ZD7/, "St Helena"], [/^ZD8/, "Ascension I."], [/^ZD9/, "Tristan da Cunha"], [/^3Y/, "Bouvet / Peter I"], [/^KC4|^DP0/, "Antarctica"],
-  ];
-  function countryOf(call) {
-    let c = String(call || "").toUpperCase();
-    const parts = c.split("/");
-    if (parts.length > 1) { // EA8/G4ABC -> EA8; G4ABC/P -> G4ABC
-      const pre = parts.find((p) => p.length <= 4 && /[A-Z]/.test(p) && !/^(P|M|MM|AM|QRP|A)$/.test(p) && p !== parts.reduce((a, b) => (b.length > a.length ? b : a)));
-      c = pre || parts.reduce((a, b) => (b.length > a.length ? b : a));
-    }
-    for (const [re, name] of COUNTRY) if (re.test(c)) return name;
-    return "Other";
+  // The sums (countries, squares, what's confirmed) are in worked-data.js. Confirmed means LoTW has confirmed it:
+  // the lotwR mark that Load LoTW report puts on a contact in the logbook.
+  const worked = { band: "all", show: "all", open: "" };
+  const WORKED_SHOW = [["all", "All worked"], ["ok", "Confirmed"], ["need", "Still to confirm"]];
+  const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  /** A chip button; after a press the panel is drawn again, and the keyboard stays on the same chip. */
+  function workedChip(key, text, attrs, set) {
+    return mk("button", { type: "button", "data-wk": key, ...attrs, onclick: () => {
+      set(); renderWorked();
+      const again = [...byId("bwmBody").querySelectorAll("[data-wk]")].find((b) => b.dataset.wk === key); if (again) again.focus();
+    } }, text);
   }
-  const worked = { band: "all" };
+  const niceDay = (d) => (/^\d{8}$/.test(d || "") ? new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)))
+    .toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
+  /** The contacts behind a country: which are confirmed, which are waiting and which still need sending. */
+  function workedDetail(c) {
+    const MAX = 12;
+    const rank = (q) => (q.lotwR ? 0 : q.lotwS ? 1 : 2);
+    const list = c.qsos.slice().sort((a, b) => rank(a) - rank(b) || `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+    return mk("div", { class: "bwm-detail", id: "bwmDetail", role: "region", "aria-label": `Contacts with ${c.name}` },
+      mk("b", { text: `${c.name}: ${plural(c.qsos.length, "contact", "contacts")}, ${c.confirmed ? `${c.confirmed} confirmed` : "none confirmed yet"}` }),
+      mk("ul", {}, list.slice(0, MAX).map((q) => mk("li", { text:
+        `${[q.call, q.band, q.mode, niceDay(q.date)].filter(Boolean).join(" · ")}: ${q.lotwR ? "confirmed on LoTW ✓" : q.lotwS ? "sent to LoTW, waiting for them" : "not sent to LoTW yet"}` }))),
+      list.length > MAX ? mk("small", { text: `and ${list.length - MAX} more: search for them in the Logbook.` }) : null);
+  }
   function renderWorked() {
     const box = byId("bwmBody"); if (!box) return;
-    const all = qsos();
-    const list = worked.band === "all" ? all : all.filter((q) => String(q.band || "").replace(/m$/i, "") === worked.band || q.band === worked.band);
-    const grids = new Set(), countries = new Map();
-    for (const q of list) {
-      const g = String(q.grid || "").slice(0, 4).toUpperCase(); if (/^[A-R]{2}\d{2}$/.test(g)) grids.add(g);
-      const k = countryOf(q.call); countries.set(k, (countries.get(k) || 0) + 1);
-    }
-    const bandsInLog = [...new Set(all.map((q) => String(q.band || "")).filter(Boolean))];
+    const W = window.WorkedData, all = qsos();
     box.replaceChildren();
+    if (!W) { box.append(note("The Worked map couldn't load. Reload the page to try again.")); return; }
     if (!all.length) { box.append(note("Your logbook is empty. Log some contacts (or import an ADIF file in the Logbook panel) and they'll show here.")); return; }
+    const bandsInLog = W.bands(all);
+    if (worked.band !== "all" && !bandsInLog.includes(worked.band)) worked.band = "all";
+    const sum = W.summary(all, worked.band);
+    const onBand = worked.band === "all" ? "" : ` on ${worked.band}`;
     box.append(mk("div", { class: "bwm-chips", role: "group", "aria-label": "Band" },
-      ["all", ...bandsInLog].map((b) => mk("button", { type: "button", "aria-pressed": worked.band === b ? "true" : "false", text: b === "all" ? "All bands" : b, onclick: () => { worked.band = b; renderWorked(); } }))));
-    const known = [...countries.keys()].filter((k) => k !== "Other").length;
-    box.append(mk("div", { class: "bwm-stats" },
-      mk("div", {}, mk("b", { text: String(list.length) }), mk("small", { text: "Contacts" })),
-      mk("div", {}, mk("b", { text: String(known) }), mk("small", { text: "Countries" })),
-      mk("div", {}, mk("b", { text: String(grids.size) }), mk("small", { text: "Grid squares" }))));
-    const svg = worldSvg(`Map of ${grids.size} grid squares worked`);
-    for (const g of grids) {
-      const lon = (g.charCodeAt(0) - 65) * 20 - 180 + Number(g[2]) * 2, lat = (g.charCodeAt(1) - 65) * 10 - 90 + Number(g[3]);
-      const r = sv("rect", { class: "bwm-gridsq", x: X(lon), y: Y(lat + 1), width: 2, height: 1 });
-      r.append(Object.assign(sv("title"), { textContent: g }));
+      ["all", ...bandsInLog].map((b) => workedChip(`band-${b}`, b === "all" ? "All bands" : b, { "aria-pressed": String(worked.band === b) }, () => { worked.band = b; }))));
+    box.append(mk("div", { class: "bwm-chips", role: "group", "aria-label": "Show" },
+      WORKED_SHOW.map(([id, label]) => workedChip(`show-${id}`, label, { "aria-pressed": String(worked.show === id) }, () => { worked.show = id; }))));
+    const stat = (n, ok, label) => mk("div", {}, mk("b", { text: n.toLocaleString() }), mk("small", { text: label }), mk("small", { class: "bwm-okn", text: `${ok.toLocaleString()} confirmed` }));
+    box.append(mk("div", { class: "bwm-stats", id: "bwmStats" },
+      stat(sum.contacts, sum.contactsOk, "Contacts"), stat(sum.countryCount, sum.countryOk, "Countries"), stat(sum.grids.length, sum.gridOk, "Grid squares")));
+    const grids = W.pick(sum.grids, worked.show), countries = W.pick(sum.countries, worked.show);
+    const svg = worldSvg(`Map of ${plural(sum.grids.length, "grid square", "grid squares")} worked${onBand}, ${sum.gridOk} confirmed`);
+    // Confirmed squares go on last, so a neighbour never hides one.
+    for (const g of [...W.pick(grids, "need"), ...W.pick(grids, "ok")]) {
+      const lon = (g.name.charCodeAt(0) - 65) * 20 - 180 + Number(g.name[2]) * 2, lat = (g.name.charCodeAt(1) - 65) * 10 - 90 + Number(g.name[3]);
+      const r = sv("rect", { class: `bwm-gridsq${g.confirmed ? " ok" : ""}`, x: X(lon), y: Y(lat + 1), width: 2, height: 1 });
+      r.append(Object.assign(sv("title"), { textContent: `${g.name}: ${plural(g.qsos.length, "contact", "contacts")}, ${g.confirmed ? "confirmed" : "not confirmed yet"}` }));
       svg.append(r);
     }
     const h = homeOf(); svg.append(sv("circle", { class: "bwm-home", cx: X(h.lon), cy: Y(h.lat), r: 2.2 }));
     box.append(svg);
-    const sorted = [...countries.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    box.append(mk("div", { class: "bwm-chips", "aria-label": "Countries worked" }, sorted.map(([k, n]) => mk("span", { text: `${k} ${n}` }))));
-    box.append(note("Squares are 4-character grid squares from contacts with a locator. Countries come from callsign prefixes; it's a guide, not an official DXCC count."));
+    box.append(mk("p", { class: "bwm-key" }, mk("span", {}, mk("i", { class: "ok", "aria-hidden": "true" }), "Confirmed square"), mk("span", {}, mk("i", { "aria-hidden": "true" }), "Worked, not confirmed yet")));
+    if (!all.some((q) => q.lotwR)) box.append(note("Nothing is confirmed yet. In the Logbook, open Upload to LoTW and Club Log and press Load LoTW report: the contacts LoTW has confirmed are then marked here."));
+    if (!countries.length) {
+      box.append(note(worked.show === "ok" ? `No confirmed countries${onBand} yet.` : `Every country you've worked${onBand} is confirmed.`));
+    } else {
+      const open = countries.find((c) => c.name === worked.open);
+      box.append(mk("div", { class: "bwm-chips", id: "bwmCountries", role: "group", "aria-label": "Countries" }, countries.map((c) =>
+        workedChip(`country-${c.name}`, `${c.name} ${c.qsos.length}${c.confirmed ? " ✓" : ""}`, {
+          class: c.confirmed ? "ok" : null, "aria-expanded": String(c === open), "aria-controls": c === open ? "bwmDetail" : null,
+          "aria-label": `${c.name}, ${plural(c.qsos.length, "contact", "contacts")}, ${c.confirmed ? "confirmed" : "not confirmed yet"}`,
+        }, () => { worked.open = worked.open === c.name ? "" : c.name; }))));
+      if (open) box.append(workedDetail(open));
+    }
+    box.append(note("Press a country to see its contacts. ✓ means LoTW has confirmed at least one. Squares are 4-character grid squares from contacts with a locator. Countries come from callsign prefixes; it's a guide, not an official DXCC count."));
   }
 
   /* ============================== 3. contest calendar ============================== */
@@ -292,7 +283,7 @@
   function init() {
     place(
       panel("secHeard", "Who's hearing me", note("A map of the stations that have decoded your FT8 or FT4 signal, from PSK Reporter. It only reads reports and never transmits."), mk("div", { id: "bwhBody" })),
-      panel("secWorked", "Worked map", note("Countries and grid squares from your HamShack logbook."), mk("div", { id: "bwmBody" })),
+      panel("secWorked", "Worked map", note("Countries and grid squares from your HamShack logbook, and which of them LoTW has confirmed."), mk("div", { id: "bwmBody" })),
       panel("secContests", "Contests this week", mk("div", { id: "bwkBody" })));
     watchLists();
     renderWorked(); renderContests(); renderHeard();
@@ -301,10 +292,12 @@
     setInterval(renderContests, 60e3);
     setInterval(() => { if (document.visibilityState === "visible") loadHeard(); }, 5 * 60e3);
     // Keep the worked map in step with the logbook (it is saved under "bw-log").
-    let sig = "";
-    setInterval(() => { const s = `${qsos().length}|${qsos()[0] ? qsos()[0].id : ""}`; if (s !== sig) { sig = s; renderWorked(); } }, 3000);
+    // A new confirmation or an edit counts too, not just a new contact.
+    const sign = () => (window.WorkedData ? window.WorkedData.signature(qsos()) : "");
+    let sig = sign();
+    setInterval(() => { const n = sign(); if (n !== sig) { sig = n; renderWorked(); } }, 3000);
     const mc = byId("mycall"); if (mc) mc.addEventListener("change", () => setTimeout(loadHeard, 50));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  window.BWRound2 = { countryOf, quickLog, renderWorked, loadHeard, loadContests };
+  window.BWRound2 = { countryOf: window.WorkedData && window.WorkedData.countryOf, quickLog, renderWorked, loadHeard, loadContests };
 })();

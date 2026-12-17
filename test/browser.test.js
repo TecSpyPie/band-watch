@@ -2858,6 +2858,57 @@ test("logbook: upload helper saves new contacts for LoTW and Club Log, marks the
   assert.deepEqual(errors, []);
 });
 
+test("worked map: confirmed countries and squares, what's still to confirm, and the contacts behind a country", { skip }, async (t) => {
+  const { page, errors } = await openPage(t);
+  await page.waitForSelector("#bwmBody");
+  assert.match(await page.textContent("#bwmBody"), /Your logbook is empty/);
+  await page.evaluate(() => {
+    const q = (id, call, band, mode, grid, more) => ({ id, call, date: "20261201", time: "1200", kHz: 14074, band, mode, rstS: "", rstR: "", grid, name: "", qth: "", ref: "", note: "", ...more });
+    log.qsos = [q("1", "DL1ABC", "20m", "FT8", "JO62", { lotwS: "20261202" }), q("2", "DL2ABC", "40m", "CW", "JO31"),
+      q("3", "JA1ABC", "15m", "FT4", "PM95", { lotwS: "20261202" }), q("4", "GM4ABC", "40m", "SSB", "")];
+    saveLog(); renderLog(); BWRound2.renderWorked();
+  });
+  const stats = () => page.$$eval("#bwmStats > div", (d) => d.map((x) => [...x.children].map((c) => c.textContent).join(" ")));
+  const countries = () => page.$$eval("#bwmCountries button", (b) => b.map((x) => x.textContent));
+  assert.deepEqual(await stats(), ["4 Contacts 0 confirmed", "3 Countries 0 confirmed", "3 Grid squares 0 confirmed"]);
+  assert.match(await page.textContent("#bwmBody"), /Nothing is confirmed yet\..*Load LoTW report/);
+
+  // Loading a LoTW report turns up here by itself (the number of contacts hasn't changed)
+  const report = `<PROGRAMID:4>LoTW <eoh>
+<CALL:6>DL1ABC <BAND:3>20M <MODE:3>FT8 <QSO_DATE:8>20261201 <TIME_ON:6>120000 <QSL_RCVD:1>Y <QSLRDATE:8>20261204 <eor>`;
+  await page.setInputFiles("#ulLotwReport", { name: "lotwreport.adi", mimeType: "text/plain", buffer: Buffer.from(report) });
+  await page.waitForFunction(() => /1 confirmed/.test(document.getElementById("bwmStats").textContent));
+  assert.deepEqual(await stats(), ["4 Contacts 1 confirmed", "3 Countries 1 confirmed", "3 Grid squares 1 confirmed"]);
+  assert.deepEqual(await countries(), ["Germany 2 ✓", "Japan 1", "Scotland 1"]);
+  assert.equal(await page.locator("#bwmBody .bwm-gridsq").count(), 3);
+  assert.equal(await page.locator("#bwmBody .bwm-gridsq.ok").count(), 1);
+  assert.doesNotMatch(await page.textContent("#bwmBody"), /Nothing is confirmed yet/);
+
+  // Still to confirm, with the contacts behind a country; the keyboard stays where it was
+  await page.click('[data-wk="show-need"]');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.wk), "show-need");
+  assert.deepEqual(await countries(), ["Japan 1", "Scotland 1"]);
+  assert.equal(await page.locator("#bwmBody .bwm-gridsq").count(), 2);
+  await page.click('[data-wk="country-Japan"]');
+  assert.equal(await page.getAttribute('[data-wk="country-Japan"]', "aria-expanded"), "true");
+  assert.match(await page.textContent("#bwmDetail"), /Japan: 1 contact, none confirmed yet.*JA1ABC · 15m · FT4 · .*: sent to LoTW, waiting for them/);
+  await page.click('[data-wk="country-Scotland"]');
+  assert.match(await page.textContent("#bwmDetail"), /GM4ABC .*: not sent to LoTW yet/);
+  await page.click('[data-wk="country-Scotland"]');
+  assert.equal(await page.locator("#bwmDetail").count(), 0);
+
+  // One band: Germany is confirmed on 20m, not on 40m
+  await page.click('[data-wk="band-40m"]');
+  assert.deepEqual(await countries(), ["Germany 1", "Scotland 1"]);
+  await page.click('[data-wk="show-ok"]');
+  assert.match(await page.textContent("#bwmBody"), /No confirmed countries on 40m yet/);
+  await page.click('[data-wk="band-20m"]');
+  assert.deepEqual(await countries(), ["Germany 1 ✓"]);
+  await page.click('[data-wk="show-need"]');
+  assert.match(await page.textContent("#bwmBody"), /Every country you've worked on 20m is confirmed/);
+  assert.deepEqual(errors, []);
+});
+
 test("logbook: log from a decode and an activator, edit, delete and undo, ADIF export and import", { skip }, async (t) => {
   const { page, errors } = await openPage(t);
   await page.fill("#mycall", "M3VRV");
