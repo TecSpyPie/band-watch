@@ -170,7 +170,7 @@ func postSettings(t *testing.T, a *App, body string) Settings {
 
 func TestRackDefaults(t *testing.T) {
 	d := defaultSettings().clean()
-	if strings.Join(d.Order, ",") != "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,tone,cmp" {
+	if strings.Join(d.Order, ",") != "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,tone,echo,cmp" {
 		t.Fatalf("default order = %v", d.Order)
 	}
 	if d.Eq || d.EqPreset != "flat" || len(d.EqGains) != 10 || d.Cmp || d.CmpThr != -18 || d.CmpRatio != 3 || d.CmpMakeup != 0 || !d.CmpLimit {
@@ -187,7 +187,7 @@ func TestRackOrderChecked(t *testing.T) {
 	a := NewApp("", nil)
 	// Unknown ids and repeats go; missing modules are added at the end, in the usual order
 	s := postSettings(t, a, `{"preset":"ssb","order":["cmp","bogus","eq","cmp","","nb"]}`)
-	if got := strings.Join(s.Order, ","); got != "cmp,eq,nb,voice,cw,mnotch,notch,snr,nr,sq,comp,tone" {
+	if got := strings.Join(s.Order, ","); got != "cmp,eq,nb,voice,cw,mnotch,notch,snr,nr,sq,comp,tone,echo" {
 		t.Fatalf("order = %s", got)
 	}
 	// Always every module exactly once
@@ -231,6 +231,25 @@ func TestRackEqAndCompressorClamped(t *testing.T) {
 	s = postSettings(t, a, `{"preset":"cw","cw":true}`)
 	if s.CmpThr != -18 || s.CmpRatio != 3 || !s.CmpLimit || strings.Join(s.Order, ",") != strings.Join(modules, ",") {
 		t.Fatalf("missing fields should be defaults: %+v", s)
+	}
+}
+
+func TestEchoClamped(t *testing.T) {
+	a := NewApp("", nil)
+	// Over the top: the gap caps at 1 s, the repeats at 0.9, the echo level at 1
+	s := postSettings(t, a, `{"preset":"custom","echo":true,"echoTime":5000,"echoFeedback":2,"echoMix":-1}`)
+	if !s.Echo || s.EchoTime != 1000 || s.EchoFeedback != 0.9 || s.EchoMix != 0 {
+		t.Fatalf("echo not clamped: %+v", s)
+	}
+	// Low end: a too-short gap becomes the smallest, and 0 is a real value for the repeats and the echo level
+	s = postSettings(t, a, `{"preset":"custom","echo":true,"echoTime":10,"echoFeedback":0,"echoMix":0}`)
+	if s.EchoTime != 50 || s.EchoFeedback != 0 || s.EchoMix != 0 {
+		t.Fatalf("echo low end: %+v", s)
+	}
+	// A request without the echo fields keeps the defaults (off, 250 ms, 0.3, 0.3)
+	s = postSettings(t, a, `{"preset":"cw","cw":true}`)
+	if s.Echo || s.EchoTime != 250 || s.EchoFeedback != 0.3 || s.EchoMix != 0.3 {
+		t.Fatalf("echo defaults: %+v", s)
 	}
 }
 
@@ -320,7 +339,7 @@ func TestHissRemoverChecked(t *testing.T) {
 	}
 	// A saved order from before the hiss remover gets it straight after the auto notch, not at the end
 	s = postSettings(t, a, `{"order":["cmp","notch","nb","voice","cw","mnotch","nr","sq","comp","eq","tone"]}`)
-	if got := strings.Join(s.Order, ","); got != "cmp,notch,snr,nb,voice,cw,mnotch,nr,sq,comp,eq,tone" {
+	if got := strings.Join(s.Order, ","); got != "cmp,notch,snr,nb,voice,cw,mnotch,nr,sq,comp,eq,tone,echo" {
 		t.Fatalf("order = %s", got)
 	}
 }

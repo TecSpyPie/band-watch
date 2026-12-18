@@ -265,11 +265,11 @@
   /* ---------- The rack: modules, their order, the EQ and the compressor's curve (pure, tested on their own) ---------- */
 
   // Every module, in the usual order. The ids are what ClearRX keeps in its settings ("order").
-  const MODULES = ["nb", "voice", "cw", "mnotch", "notch", "snr", "nr", "sq", "comp", "eq", "tone", "cmp"];
+  const MODULES = ["nb", "voice", "cw", "mnotch", "notch", "snr", "nr", "sq", "comp", "eq", "tone", "echo", "cmp"];
   const MODULE_NAMES = { nb: "Noise blanker", voice: "Band-pass filter", cw: "CW peak filter", mnotch: "Manual notch", notch: "Auto notch",
-    snr: "Hiss remover", nr: "Noise reduction", sq: "Squelch", comp: "Steady volume (AGC)", eq: "Graphic EQ", tone: "Bass and treble", cmp: "Compressor / limiter" };
+    snr: "Hiss remover", nr: "Noise reduction", sq: "Squelch", comp: "Steady volume (AGC)", eq: "Graphic EQ", tone: "Bass and treble", echo: "Echo", cmp: "Compressor / limiter" };
   // A module added in a later version goes after this one in an order saved before it existed (not at the end)
-  const AFTER = { snr: "notch" };
+  const AFTER = { snr: "notch", echo: "tone" };
 
   /** A list of module ids made safe: unknown ids and repeats dropped, missing modules added in their usual place. */
   function normalizeOrder(order) {
@@ -341,14 +341,17 @@
   const DEFAULTS = { preset: "off", voice: false, lo: 300, hi: 2700, cw: false, tone: 700, width: 200, notch: false, nr: false, nrLevel: 1, comp: false,
     snr: false, snrLevel: 15, snrProfile: [],
     nb: false, nbLevel: 2, agc: "medium", sq: 0, bass: 0, treble: 0, mnotch: 0,
-    // The rack: module order, graphic EQ, compressor / limiter
-    order: MODULES, eq: false, eqGains: EQ_PRESETS.flat, cmp: false, cmpThr: -18, cmpRatio: 3, cmpMakeup: 0, cmpLimit: true };
+    // The rack: module order, graphic EQ, echo, compressor / limiter
+    order: MODULES, eq: false, eqGains: EQ_PRESETS.flat, echo: false, echoTime: 250, echoFeedback: 0.3, echoMix: 0.3,
+    cmp: false, cmpThr: -18, cmpRatio: 3, cmpMakeup: 0, cmpLimit: true };
   // AGC speed: how quickly the level is let go of, and how quickly the gain comes back up after a loud signal
   const AGC = { fast: [0.08, 0.0015], medium: [0.25, 0.0005], slow: [0.8, 0.00015] };
   const NB_THRESHOLD = [0, 12, 7, 4]; // Light, Medium, Strong: how many times louder than the average a click must be
 
   // How long a change of order takes: the sound fades out, the modules swap places, and it fades back in (no click)
   const FADE_SECS = 0.012;
+  // Echo (feedback delay): the gap can be set from 50 ms to 1 s, so the delay line holds a second of sound
+  const ECHO_MIN_MS = 50, ECHO_MAX_MS = 1000, ECHO_LEN = Math.round(RATE * ECHO_MAX_MS / 1000);
   const copyState = (to, from) => { if (from) { to.x1 = from.x1; to.x2 = from.x2; to.y1 = from.y1; to.y2 = from.y2; } return to; };
 
   class Chain {
@@ -392,6 +395,11 @@
       s.cmpRatio = Math.max(1, Math.min(20, Number(s.cmpRatio) || 3));
       s.cmpMakeup = Math.max(0, Math.min(24, Math.round(Number(s.cmpMakeup) || 0)));
       s.cmpLimit = Boolean(s.cmpLimit);
+      // Echo: how long the gap is, how much of each repeat feeds back, and how loud the echo sits under the live sound
+      s.echo = Boolean(s.echo);
+      s.echoTime = Math.max(ECHO_MIN_MS, Math.min(ECHO_MAX_MS, Math.round(Number(s.echoTime) || 250)));
+      s.echoFeedback = Math.max(0, Math.min(0.9, Number(s.echoFeedback) || 0));
+      s.echoMix = Math.max(0, Math.min(1, Number(s.echoMix) || 0));
       s.order = normalizeOrder(s.order);
       this.voice = [...BUTTER4.map((q) => Biquad.design("highpass", s.lo, q)), ...BUTTER4.map((q) => Biquad.design("lowpass", s.hi, q))];
       // Manual notch: two in a row, about 40 dB deep and some 60 Hz wide
@@ -409,6 +417,11 @@
       this.sqEnv = this.sqEnv || 0;
       this.sqHang = this.sqHang || 0;
       this.sqGain = this.sqGain === undefined ? 1 : this.sqGain;
+      // Echo: a one-second delay line (zeros until sound arrives). The gap is a read-back distance into it, so changing
+      // the time keeps the sound already in the line; switching the echo off empties it, so it doesn't repeat on return.
+      if (!this.echoBuf) { this.echoBuf = new Float32Array(ECHO_LEN); this.echoPos = 0; }
+      this.echoDelay = Math.max(1, Math.min(this.echoBuf.length - 1, Math.round(RATE * s.echoTime / 1000)));
+      if (!s.echo) this.echoBuf.fill(0);
       // Three band-passes in a row: steep sides (a station 300 Hz away is over 20 dB down), still 0 dB on the note
       const q = (s.tone / s.width) * 0.8;
       this.cwf = [0, 1, 2].map(() => Biquad.design("bandpass", s.tone, q));
@@ -441,7 +454,7 @@
       const s = this.s;
       const doing = {
         nb: s.nb, voice: s.voice, cw: s.cw, mnotch: this.mnotchF.length > 0, notch: s.notch, snr: this.snrLive, nr: s.nr, sq: s.sq !== 0, comp: s.comp,
-        eq: this.eqF.some(Boolean), tone: this.toneF.length > 0, cmp: s.cmp,
+        eq: this.eqF.some(Boolean), tone: this.toneF.length > 0, echo: s.echo, cmp: s.cmp,
       };
       this.active = this.order.filter((id) => doing[id]);
       // The level meter's "would it have clipped" reading is taken just before the squelch or the AGC, whichever comes first
@@ -467,6 +480,7 @@
       // Compressor / limiter: follows the level in 5 ms and lets go in 150 ms; the limiter lets go in 60 ms
       const C_ATT = 1 - Math.exp(-1 / (RATE * 0.005)), C_REL = 1 - Math.exp(-1 / (RATE * 0.15)), LIM_REL = 1 - Math.exp(-1 / (RATE * 0.06));
       const FADE_STEP = 1 / (RATE * FADE_SECS);
+      const echoMix = s.echoMix, echoFb = s.echoFeedback; // the echo's level and how much of each repeat feeds back
       for (let i = 0; i < buf.length; i++) {
         let x = buf[i];
         if (on) {
@@ -516,6 +530,17 @@
               }
               case "eq": for (const f of this.eqF) if (f) x = f.run(x); break;
               case "tone": for (const f of this.toneF) x = f.run(x); break;
+              case "echo": {
+                // A feedback delay: read the sound from echoDelay samples ago, write the live sound plus that repeat
+                // back into the line (so it echoes again, quieter), and mix the repeat on top of the live sound.
+                const buf = this.echoBuf, len = buf.length;
+                let rp = this.echoPos - this.echoDelay; if (rp < 0) rp += len;
+                const wet = buf[rp];
+                buf[this.echoPos] = x + wet * echoFb;
+                this.echoPos = this.echoPos + 1 === len ? 0 : this.echoPos + 1;
+                x += wet * echoMix;
+                break;
+              }
               case "cmp": {
                 const a = Math.abs(x);
                 this.cEnv += (a > this.cEnv ? C_ATT : C_REL) * (a - this.cEnv);
