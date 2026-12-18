@@ -29,7 +29,7 @@ const RADIOS = [
 ];
 
 // The extras: noise blanker, hiss remover, AGC speed, squelch, tone, manual notch and the compressor / limiter. Picking a preset leaves them as they are.
-const EXTRAS = ["nb", "nbLevel", "snr", "snrLevel", "snrProfile", "agc", "sq", "bass", "treble", "mnotch", "cmp", "cmpThr", "cmpRatio", "cmpMakeup", "cmpLimit"];
+const EXTRAS = ["nb", "nbLevel", "snr", "snrLevel", "snrProfile", "agc", "sq", "bass", "treble", "mnotch", "echo", "echoTime", "echoFeedback", "echoMix", "cmp", "cmpThr", "cmpRatio", "cmpMakeup", "cmpLimit"];
 // Everything the sound processor is told. The EQ and the module order are set by the presets (the order only by you).
 const KEYS = ["voice", "lo", "hi", "cw", "tone", "width", "notch", "nr", "nrLevel", "comp", "eq", "eqGains", "order", ...EXTRAS];
 
@@ -37,6 +37,7 @@ const app = {
   findAfterStart: false,
   s: { radio: "", preset: "ssb", voice: true, lo: 300, hi: 2700, cw: false, tone: 700, width: 200, notch: true, nr: false, nrLevel: 1, comp: true, on: true,
     nb: false, nbLevel: 2, snr: false, snrLevel: 15, snrProfile: [], agc: "medium", sq: 0, bass: 0, treble: 0, mnotch: 0,
+    echo: false, echoTime: 250, echoFeedback: 0.3, echoMix: 0.3,
     order: RxFx.MODULES.slice(), eq: false, eqPreset: "flat", eqGains: RxFx.EQ_PRESETS.flat.slice(), cmp: false, cmpThr: -18, cmpRatio: 3, cmpMakeup: 0, cmpLimit: true },
   // What a module that is off by having the value 0 (squelch, manual notch, bass/treble) goes back to when it's switched on again
   last: { sq: -50, mnotch: 1000, bass: 0, treble: 0 }, armed: { tone: false }, focusMove: null, gr: 0, outClipAt: 0, snrLearning: 0,
@@ -50,6 +51,8 @@ async function loadSettings() {
   try {
     const r = await fetch("/api/settings");
     if (r.ok) Object.assign(app.s, await r.json());
+    // A saved order from an older version won't name a module added since (echo); put any such module in its place
+    app.s.order = RxFx.normalizeOrder(app.s.order);
   } catch { /* defaults */ }
   try { app.gain = Math.max(0, Math.min(2, Number(localStorage.getItem("clearrx-gain")) || 1)); } catch { /* default */ }
 }
@@ -289,6 +292,7 @@ const FMT = {
   lo: (v) => `${v} Hz`, hi: (v) => `${v} Hz`, mnotch: (v) => `${v} Hz`, sq: (v) => `${v} dB`,
   bass: (v) => `${v > 0 ? "+" : ""}${v} dB`, treble: (v) => `${v > 0 ? "+" : ""}${v} dB`,
   snrLevel: (v) => `${v} dB`, cmpThr: (v) => `${v} dB`, cmpRatio: (v) => `${v}:1`, cmpMakeup: (v) => `+${v} dB`,
+  echoTime: (v) => `${v} ms`, echoFeedback: (v) => `${Math.round(v * 100)}%`, echoMix: (v) => `${Math.round(v * 100)}%`,
 };
 const rng = (k, label, min, max, step) => `<label class="ctl"><span>${label}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}"><output data-o="${k}"></output></label>`;
 const sel = (k, label, opts, str) => `<label class="ctl"><span>${label}</span><select data-k="${k}"${str ? " data-str" : ""}>${opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></label>`;
@@ -403,13 +407,16 @@ const MOD_UI = {
       + `<div class="eqbank">${RxFx.EQ_FREQS.map((f, i) => `<div class="band"><output class="dbv" data-ev="${i}"></output><span class="track"><input type="range" data-eq="${i}" min="-12" max="12" step="1" aria-label="${hzName(f)} Hz gain, dB"></span><span class="hz">${hzName(f)}</span></div>`).join("")}</div>`,
     reset: { eqPreset: "flat" } },
   tone: { kind: "extra", power: "fxTone", hint: "Warmer or brighter sound.", body: rng("bass", "Bass", -12, 12, 1) + rng("treble", "Treble", -12, 12, 1), reset: { bass: 0, treble: 0 } },
+  echo: { kind: "extra", power: "fxEcho", hint: "Repeats the sound after a short gap \u2013 a longer gap, more repeats, or a louder echo.",
+    body: rng("echoTime", "Gap", 50, 1000, 10) + rng("echoFeedback", "Repeats", 0, 0.9, 0.05) + rng("echoMix", "Echo level", 0, 1, 0.05),
+    reset: { echoTime: 250, echoFeedback: 0.3, echoMix: 0.3 } },
   cmp: { kind: "extra", power: "fxCmp", hint: "Turns down loud sound over the threshold, and the limiter stops it clipping.",
     body: rng("cmpThr", "Threshold", -60, 0, 1) + rng("cmpRatio", "Ratio", 1, 20, 1) + rng("cmpMakeup", "Make-up gain", 0, 24, 1)
       + `<label class="ctl chk"><input type="checkbox" data-k="cmpLimit"><span>Limiter (holds the sound under -1 dB)</span></label>`
       + `<div class="grrow"><span>Gain reduction</span><div class="bar gr"><i id="grBar"></i></div><b id="grDb">0 dB</b></div>`, reset: { cmpThr: -18, cmpRatio: 3, cmpMakeup: 0, cmpLimit: true } },
 };
 // The setting each switch turns on (the manual notch, squelch and bass/treble are on when their value isn't 0)
-const POWER_KEY = { nb: "nb", snr: "snr", voice: "voice", cw: "cw", notch: "notch", nr: "nr", comp: "comp", eq: "eq", cmp: "cmp" };
+const POWER_KEY = { nb: "nb", snr: "snr", voice: "voice", cw: "cw", notch: "notch", nr: "nr", comp: "comp", eq: "eq", echo: "echo", cmp: "cmp" };
 
 function isOn(id) {
   const s = app.s;

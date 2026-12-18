@@ -136,7 +136,7 @@ test("ClearRX rack: modules move and keep their order, the EQ and compressor are
   const domOrder = () => page.$$eval("#mods > li", (els) => els.map((e) => e.dataset.mod).join());
   await page.goto(base + "/");
   await page.waitForSelector('#mods [data-mod="eq"]');
-  const usual = "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,tone,cmp";
+  const usual = "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,tone,echo,cmp";
   assert.equal(await domOrder(), usual);
   await page.click("#power");
   await page.waitForFunction(() => app.running, null, { timeout: 10000 });
@@ -167,20 +167,27 @@ test("ClearRX rack: modules move and keep their order, the EQ and compressor are
   s = await saved();
   assert.deepEqual([s.cmp, s.cmpThr, s.cmpRatio, s.cmpLimit], [true, -30, 6, true]);
 
+  // Echo: switch on, set the gap; it's an extra (kept whichever preset) and it's saved
+  await page.click("#fxEcho");
+  await page.locator('[data-k="echoTime"]').fill("400");
+  assert.equal(await page.textContent('[data-o="echoTime"]'), "400 ms");
+  s = await saved();
+  assert.deepEqual([s.echo, s.echoTime], [true, 400]);
+
   // Move the compressor up two places: the cards, the numbers and the saved order follow, and the keyboard focus stays on the arrow
   await page.click('[data-mod="cmp"] [data-move="-1"]');
   await page.click('[data-mod="cmp"] [data-move="-1"]');
-  assert.equal(await domOrder(), "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,cmp,eq,tone");
-  assert.equal(await page.textContent('[data-mod="cmp"] .idx'), "10");
+  assert.equal(await domOrder(), "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,cmp,tone,echo");
+  assert.equal(await page.textContent('[data-mod="cmp"] .idx'), "11");
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Move Compressor / limiter up");
   assert.equal(await page.isDisabled('[data-mod="nb"] [data-move="-1"]'), true, "the top one can't go up");
-  assert.equal(await page.isDisabled('[data-mod="tone"] [data-move="1"]'), true, "the bottom one can't go down");
-  assert.equal((await saved()).order.join(), "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,cmp,eq,tone");
+  assert.equal(await page.isDisabled('[data-mod="echo"] [data-move="1"]'), true, "the bottom one can't go down");
+  assert.equal((await saved()).order.join(), "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,cmp,tone,echo");
 
   // It all comes back on a fresh page; Reset puts a module back; Default order puts them all back
   await page.reload();
   await page.waitForSelector('#mods [data-mod="eq"]');
-  assert.equal(await domOrder(), "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,cmp,eq,tone");
+  assert.equal(await domOrder(), "nb,voice,cw,mnotch,notch,snr,nr,sq,comp,eq,cmp,tone,echo");
   assert.equal(await page.inputValue('[data-eq="5"]'), "12");
   assert.equal(await page.inputValue('[data-k="cmpThr"]'), "-30");
   await page.click('[data-mod="eq"] [data-reset]');

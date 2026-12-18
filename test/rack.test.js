@@ -200,3 +200,32 @@ test("the rack is fast enough: a second of audio through every module in well un
   const ms = Number(process.hrtime.bigint() - t) / 1e6;
   assert.ok(ms < 500, `${ms.toFixed(0)} ms`);
 });
+
+test("echo: a repeat lands after the gap, quieter by the echo level, and each feeds back quieter still", () => {
+  // Echo is a module in the rack, placed after Bass and treble
+  assert.ok(MODULES.includes("echo"));
+  assert.equal(Fx.MODULE_NAMES.echo, "Echo");
+  assert.equal(normalizeOrder(["eq", "tone", "cmp"]).indexOf("echo"), normalizeOrder(["eq", "tone", "cmp"]).indexOf("tone") + 1,
+    "an order saved before echo existed gets it put back after Bass and treble");
+
+  // Settings are kept sensible: gap 50 ms to 1 s, repeats 0 to 0.9, echo level 0 to 1
+  const hi = new Chain({ echo: true, echoTime: 5000, echoFeedback: 2, echoMix: -1 }).s;
+  assert.deepEqual([hi.echoTime, hi.echoFeedback, hi.echoMix], [1000, 0.9, 0]);
+  const lo = new Chain({ echo: true, echoTime: 10, echoFeedback: 0.3, echoMix: 0.5 }).s;
+  assert.equal(lo.echoTime, 50);
+
+  // A single quiet click, echo on: the click comes straight out, then a repeat one gap later at the echo level,
+  // then the repeat's own repeat a gap after that, down by the feedback. (0.3 stays under the soft limiter.)
+  const A = 0.3, ms = 100, d = Math.round((RATE * ms) / 1000), mix = 0.5, fb = 0.4;
+  const imp = new Float32Array(Math.round(RATE * 0.4));
+  imp[0] = A;
+  const out = through({ echo: true, echoTime: ms, echoFeedback: fb, echoMix: mix }, imp);
+  assert.ok(Math.abs(out[0] - A) < 1e-6, "the click itself is unchanged");
+  assert.ok(Math.abs(out[d] - A * mix) < 1e-6, "a repeat one gap later, at the echo level");
+  assert.ok(Math.abs(out[2 * d] - A * fb * mix) < 1e-6, "its own repeat, a gap after that, down by the feedback");
+  for (const n of [1, d - 1, d + 1, 2 * d - 1]) assert.ok(Math.abs(out[n]) < 1e-9, `silence between the repeats (sample ${n})`);
+
+  // Off: the sound is untouched, whatever the echo settings
+  const x = tone(900, 0.2);
+  assert.deepEqual(Array.from(through({ echo: false, echoTime: ms, echoFeedback: fb, echoMix: mix }, x)), Array.from(x));
+});

@@ -119,7 +119,7 @@ test("switching it on and off fades, so there's no click (it's 11 ms late, so a 
 test("in the rack: straight after the auto notch, and an order saved before it existed gets it there too", () => {
   assert.equal(MODULES.indexOf("snr"), MODULES.indexOf("notch") + 1);
   const old = ["cmp", "notch", "nb", "voice", "cw", "mnotch", "nr", "sq", "comp", "eq", "tone"];
-  assert.deepEqual(normalizeOrder(old), ["cmp", "notch", "snr", "nb", "voice", "cw", "mnotch", "nr", "sq", "comp", "eq", "tone"]);
+  assert.deepEqual(normalizeOrder(old), ["cmp", "notch", "snr", "nb", "voice", "cw", "mnotch", "nr", "sq", "comp", "eq", "tone", "echo"]);
   assert.equal(new Chain({ snr: true }).active.includes("snr"), true);
 });
 

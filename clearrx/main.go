@@ -85,15 +85,21 @@ type Settings struct {
 	CmpRatio  int      `json:"cmpRatio"`  // 1 to 20 (to 1)
 	CmpMakeup int      `json:"cmpMakeup"` // make-up gain: dB, 0 to 24
 	CmpLimit  bool     `json:"cmpLimit"`  // the limiter: holds the sound under -1 dBFS
+
+	// Echo (feedback delay): on, the gap, how much of each repeat feeds back, and how loud the echo is
+	Echo         bool    `json:"echo"`
+	EchoTime     int     `json:"echoTime"`     // gap: ms, 50 to 1000
+	EchoFeedback float64 `json:"echoFeedback"` // 0 to 0.9
+	EchoMix      float64 `json:"echoMix"`      // 0 to 1
 }
 
 var agcSpeeds = map[string]bool{"fast": true, "medium": true, "slow": true}
 
 // modules are the rack's modules in their usual order (the same ids and order as MODULES in rxfx.js).
-var modules = []string{"nb", "voice", "cw", "mnotch", "notch", "snr", "nr", "sq", "comp", "eq", "tone", "cmp"}
+var modules = []string{"nb", "voice", "cw", "mnotch", "notch", "snr", "nr", "sq", "comp", "eq", "tone", "echo", "cmp"}
 
 // moduleAfter: a module added in a later version goes after this one in an order saved before it existed
-var moduleAfter = map[string]string{"snr": "notch"}
+var moduleAfter = map[string]string{"snr": "notch", "echo": "tone"}
 
 const snrBins = 257 // the hiss remover's pitches (a 512-point FFT)
 
@@ -182,7 +188,8 @@ var presets = map[string]bool{"off": true, "ssb": true, "weak": true, "cw": true
 // defaultSettings are what a saved file or a request falls back to for anything it leaves out (so old files keep working).
 func defaultSettings() Settings {
 	return Settings{Preset: "ssb", Voice: true, Lo: 300, Hi: 2700, Tone: 700, Width: 200, Notch: true, NrLevel: 1, Comp: true, On: true, NbLevel: 2, Agc: "medium", SnrLevel: 15, SnrProfile: []int{},
-		Order: cleanOrder(nil), EqPreset: "flat", EqGains: cleanGains(nil), CmpThr: -18, CmpRatio: 3, CmpLimit: true}
+		Order: cleanOrder(nil), EqPreset: "flat", EqGains: cleanGains(nil), CmpThr: -18, CmpRatio: 3, CmpLimit: true,
+		EchoTime: 250, EchoFeedback: 0.3, EchoMix: 0.3}
 }
 
 // parseSettings reads settings JSON on top of the defaults: a field that is missing keeps its default.
@@ -236,6 +243,9 @@ func (s Settings) clean() Settings {
 	s.CmpThr = max(-60, min(0, s.CmpThr)) // 0 dB is a real threshold, so 0 doesn't mean "not set" here
 	s.CmpRatio = clampInt(s.CmpRatio, 1, 20, 3)
 	s.CmpMakeup = max(0, min(24, s.CmpMakeup))
+	s.EchoTime = clampInt(s.EchoTime, 50, 1000, 250)
+	s.EchoFeedback = max(0.0, min(0.9, s.EchoFeedback)) // 0 is a real value (no repeats), so no "0 means unset" here
+	s.EchoMix = max(0.0, min(1.0, s.EchoMix))
 	return s
 }
 

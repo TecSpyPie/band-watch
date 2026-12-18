@@ -1,4 +1,4 @@
-ClearRX by M3VRV & King Coder - radio audio processor (version 1.6.3)
+ClearRX by M3VRV & King Coder - radio audio processor (version 1.6.4)
 
 Install
   Easiest - the installer:
@@ -37,7 +37,7 @@ Use
       Manual notch (a whistle you choose), Auto notch, Hiss remover (see below),
       Noise reduction, Squelch
       (quiet between signals; it listens where it sits, so put it before the
-      compressors), Steady volume (AGC speed), Graphic EQ, Bass and treble,
+      compressors), Steady volume (AGC speed), Graphic EQ, Bass and treble, Echo,
       Compressor / limiter.
   - Hiss remover: takes out steady hiss and band noise, and leaves voices alone.
     Strength (6 to 30 dB) is how far the noise goes down. By itself it follows the
@@ -52,6 +52,9 @@ Use
     height, with the EQ's curve glowing along the front edge. Before / After shows the
     sound going in or coming out. "3D scope" switches it off (it uses some of the
     computer's power); it pauses by itself when hidden or scrolled out of view.
+  - Echo: repeats the sound after a short gap. Gap sets how long (50 ms to 1 s),
+    Repeats how many (each one quieter), and Echo level how loud the echo sits under
+    the live sound. Off by default.
   - Compressor / limiter: threshold, ratio and make-up gain, with a gain-reduction
     meter. The limiter keeps the sound under -1 dB so it never clips.
   - Output meter (bottom): how loud the sound going out is. CLIP lights, with a
