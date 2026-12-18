@@ -1,5 +1,9 @@
 # What's new
 
+## 1.47.0 (18 Dec 2026)
+- **ClearRX 1.6.4: Echo.** ClearRX's effects rack has a new **Echo**, after Bass and treble. It repeats the sound after a short gap: **Gap** sets how long (50 ms to 1 second), **Repeats** how much comes back (each repeat quieter), and **Echo level** how loud the echo sits under the live sound. Switch it on with its green button, move it with the arrows like any other effect, and Reset puts it back to its usual settings. Off by default, and kept whichever preset you pick. Receive only, with tests.
+- **Permanent ClearRX download links.** The install and help pages now carry stable links to the latest ClearRX download, so you can bookmark them or pass them on.
+
 ## 1.46.1 (3 Dec 2026)
 - **ClearRX 1.6.3: record what you're hearing.** ClearRX now has a **Record** button next to Start. Press Start, then Record, and it saves the processed sound — after the effects, at the volume you've set — to a file in your Downloads, named with the date and time (for example `ClearRX-2026-12-03-091205.webm`). A red dot and a running timer show while it's recording; press **Stop** (the same button) or press Start to finish and save. It records only what ClearRX is playing, and the file is made in the window: nothing is sent anywhere. Handy for keeping a clean copy of a weak DX catch, a net or an SSTV pass. New tests cover it.
 - **ClearRX has its own installer.** A new `ClearRX-Setup.exe` installs ClearRX on its own — no HamShack — to `C:\BandWatch\ClearRX`, with its own desktop and Start menu shortcut and a Settings > Apps entry, and no administrator rights. Run it and answer Yes; your ClearRX settings are kept when you update. The `ClearRX-Windows.zip` (unzip and run, no install) and the combined `BandWatch-ClearRX-Setup.exe` are still there, so you can pick whichever suits. With tests.
