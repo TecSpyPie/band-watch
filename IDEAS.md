@@ -5,6 +5,18 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **19 Dec 2026: Worked map, the country by band table.** Next in "Next in line". Why: awards such as DXCC Challenge
+  and 5-band DXCC count a country once on each band, and the country list couldn't show "confirmed on 20 m, still
+  wanted on 40 m". Why this way: it sits under the Worked map behind a button (it can be big), uses the same marks
+  and the same **All worked / Confirmed / Still to confirm** and band buttons, so nothing new is stored or fetched.
+  **Still to confirm** means any band still to confirm in the table, but nothing confirmed at all in the country list
+  above it; the note under the table and the help say so. The totals at the bottom always cover the whole log. Files:
+  `WorkedData.table` in `public/js/worked-data.js` (tested in `test/worked.test.js`), `workedTable` in
+  `public/js/round2.js`, browser test "worked map: the country by band table…" (phone width too). No server change.
+  Not yet tried with a real, big log. **Also on this night:** a browser test that failed now and then
+  ("your callsign box") turned out to be a real slip: "Who's hearing me" asked the server about whatever was typed,
+  even "hello". Fixed, and the test now checks it every time. `ideas` was moved onto 1.47.0. Ideas for later: save
+  the table as a CSV file, and a "new band for this country" mark on DX cluster spots.
 - **17 Dec 2026: Worked map, confirmed next to worked.** Next in "Next in line" (after small fixes). Why: the logbook
   knows which contacts LoTW has confirmed, but not the question that matters for awards: which *countries* still need
   one? Why this way: it reuses the `lotwR` / `lotwS` marks, so nothing new is stored or fetched. **All worked /
@@ -135,5 +147,5 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 ## Next in line
 
 1. More small fixes and polish found while reading the code.
-2. Worked map: a country-by-band table (worked / confirmed in each square).
+2. DX cluster: mark spots that would be a new country, or a new band for a country (using `WorkedData.table`).
 3. Band outlook: the long path, and the path to a DX cluster spot with one click.

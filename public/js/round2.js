@@ -24,7 +24,11 @@
   const A = () => (typeof app === "object" && app ? app : null);
   const nameOf = (b) => (typeof bandName === "function" ? bandName(b) : `${b} m`);
   const qsos = () => (typeof log === "object" && log && Array.isArray(log.qsos) ? log.qsos : []);
-  const myCall = () => { const a = A(); return String((a && a.myCall) || (byId("mycall") && byId("mycall").value) || "").trim().toUpperCase(); };
+  /** Your callsign, or "" while the box is empty or holds something that isn't a callsign. */
+  const myCall = () => {
+    const a = A(), call = String((a && a.myCall) || (byId("mycall") && byId("mycall").value) || "").trim().toUpperCase();
+    return typeof validCall === "function" && !validCall(call) ? "" : call;
+  };
   const homeOf = () => { const a = A(); return a && a.home ? a.home : { lat: 53.5, lon: -1 }; };
 
   const css = `
@@ -53,6 +57,17 @@
 .bwm-detail{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;margin:8px 0;font-size:.875rem}
 .bwm-detail ul{margin:4px 0;padding-left:18px}
 .bwm-detail li{overflow-wrap:anywhere}
+.bwm-scroll{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:8px 0}
+#bwmTable{font-size:.875rem;border-collapse:separate;border-spacing:0}
+#bwmTable th,#bwmTable td{display:table-cell;padding:3px 6px;text-align:center;white-space:nowrap}
+#bwmTable th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--surface);color:var(--text)}
+#bwmTable thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
+#bwmTable thead th:first-child{z-index:2}
+#bwmTable th.on{color:var(--cool);font-weight:700}
+#bwmTable tfoot th,#bwmTable tfoot td{border-bottom:0;color:var(--muted)}
+#bwmTable button{font:500 .8125rem Barlow,sans-serif;min-width:40px;min-height:26px;border:1px dashed var(--cool);background:none;color:var(--text);border-radius:6px;padding:2px 6px;cursor:pointer}
+#bwmTable button.ok{border:1px solid var(--warm);font-weight:700}
+#bwmTable button[aria-expanded="true"]{box-shadow:0 0 0 2px var(--cool)}
 .bwk-list{list-style:none;margin:6px 0;padding:0}
 .bwk-list li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .bwk-list li.on{box-shadow:inset 3px 0 0 var(--warm);padding-left:8px}
@@ -118,7 +133,7 @@
   /* ============================== 2. worked map ============================== */
   // The sums (countries, squares, what's confirmed) are in worked-data.js. Confirmed means LoTW has confirmed it:
   // the lotwR mark that Load LoTW report puts on a contact in the logbook.
-  const worked = { band: "all", show: "all", open: "" };
+  const worked = { band: "all", show: "all", open: "", table: false, cell: "" };
   const WORKED_SHOW = [["all", "All worked"], ["ok", "Confirmed"], ["need", "Still to confirm"]];
   const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
   /** A chip button; after a press the panel is drawn again, and the keyboard stays on the same chip. */
@@ -130,19 +145,45 @@
   }
   const niceDay = (d) => (/^\d{8}$/.test(d || "") ? new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)))
     .toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
-  /** The contacts behind a country: which are confirmed, which are waiting and which still need sending. */
-  function workedDetail(c) {
+  /** The contacts behind a country (or a country on one band): confirmed, waiting, or still to send. */
+  function workedDetail(c, id) {
     const MAX = 12;
     const rank = (q) => (q.lotwR ? 0 : q.lotwS ? 1 : 2);
     const list = c.qsos.slice().sort((a, b) => rank(a) - rank(b) || `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
-    return mk("div", { class: "bwm-detail", id: "bwmDetail", role: "region", "aria-label": `Contacts with ${c.name}` },
+    return mk("div", { class: "bwm-detail", id, role: "region", "aria-label": `Contacts with ${c.name}` },
       mk("b", { text: `${c.name}: ${plural(c.qsos.length, "contact", "contacts")}, ${c.confirmed ? `${c.confirmed} confirmed` : "none confirmed yet"}` }),
       mk("ul", {}, list.slice(0, MAX).map((q) => mk("li", { text:
         `${[q.call, q.band, q.mode, niceDay(q.date)].filter(Boolean).join(" · ")}: ${q.lotwR ? "confirmed on LoTW ✓" : q.lotwS ? "sent to LoTW, waiting for them" : "not sent to LoTW yet"}` }))),
       list.length > MAX ? mk("small", { text: `and ${list.length - MAX} more: search for them in the Logbook.` }) : null);
   }
+  /** The country by band table, and the contacts behind the square that's open. */
+  function workedTable(box, all, scroll) {
+    const t = window.WorkedData.table(all, worked.band, worked.show);
+    if (!t.rows.length) { box.append(note("Nothing to put in the table with these choices.")); return; }
+    let open = null;
+    const cell = (r, b) => {
+      const c = r.cells[b]; if (!c) return mk("td");
+      const key = `cell-${r.name}-${b}`, name = `${r.name} on ${b}`, isOpen = worked.cell === key;
+      if (isOpen) open = { name, ...c };
+      return mk("td", {}, workedChip(key, `${c.qsos.length}${c.confirmed ? " ✓" : ""}`, {
+        class: c.confirmed ? "ok" : null, "aria-expanded": String(isOpen), "aria-controls": isOpen ? "bwmCell" : null,
+        "aria-label": `${name}, ${plural(c.qsos.length, "contact", "contacts")}, ${c.confirmed ? "confirmed" : "not confirmed yet"}`,
+      }, () => { worked.cell = isOpen ? "" : key; }));
+    };
+    const total = (label, what) => mk("tr", {}, mk("th", { scope: "row", text: label }), t.bands.map((b) => mk("td", { text: String(t.totals[b][what]) })));
+    const wrap = mk("div", { class: "bwm-scroll", role: "region", tabindex: "0", "aria-label": "Countries by band" },
+      mk("table", { id: "bwmTable" },
+        mk("thead", {}, mk("tr", {}, mk("th", { scope: "col", text: "Country" }), t.bands.map((b) => mk("th", { scope: "col", class: b === worked.band ? "on" : null, text: b })))),
+        mk("tbody", {}, t.rows.map((r) => mk("tr", {}, mk("th", { scope: "row", text: r.name }), t.bands.map((b) => cell(r, b))))),
+        mk("tfoot", {}, total("Countries worked", "worked"), total("Countries confirmed", "confirmed"))));
+    box.append(wrap);
+    if (scroll) { wrap.scrollTop = scroll.top; wrap.scrollLeft = scroll.left; }
+    if (open) box.append(workedDetail(open, "bwmCell"));
+    box.append(note(`Each number is how many contacts you've had with that country on that band. ✓ means LoTW has confirmed at least one. Counting each country once on each band, that's ${t.slots.toLocaleString()} worked and ${t.slotsOk.toLocaleString()} confirmed. Still to confirm keeps a country here while any of its bands needs confirming.`));
+  }
   function renderWorked() {
     const box = byId("bwmBody"); if (!box) return;
+    const was = box.querySelector(".bwm-scroll"), scroll = was && { top: was.scrollTop, left: was.scrollLeft };
     const W = window.WorkedData, all = qsos();
     box.replaceChildren();
     if (!W) { box.append(note("The Worked map couldn't load. Reload the page to try again.")); return; }
@@ -180,8 +221,10 @@
           class: c.confirmed ? "ok" : null, "aria-expanded": String(c === open), "aria-controls": c === open ? "bwmDetail" : null,
           "aria-label": `${c.name}, ${plural(c.qsos.length, "contact", "contacts")}, ${c.confirmed ? "confirmed" : "not confirmed yet"}`,
         }, () => { worked.open = worked.open === c.name ? "" : c.name; }))));
-      if (open) box.append(workedDetail(open));
+      if (open) box.append(workedDetail(open, "bwmDetail"));
     }
+    box.append(mk("div", { class: "bwm-chips" }, workedChip("table", "Country by band table", { "aria-expanded": String(worked.table) }, () => { worked.table = !worked.table; })));
+    if (worked.table) workedTable(box, all, scroll);
     box.append(note("Press a country to see its contacts. ✓ means LoTW has confirmed at least one. Squares are 4-character grid squares from contacts with a locator. Countries come from callsign prefixes; it's a guide, not an official DXCC count."));
   }
 

@@ -417,6 +417,9 @@ test("your callsign box: validates, remembers, marks and filters your spots", { 
   await page.fill("#mycall", "hello");
   await page.dispatchEvent("#mycall", "change");
   assert.match(await page.textContent("#cerr"), /doesn’t look like a callsign/);
+  await page.waitForTimeout(300); // "Who's hearing me" looks a moment after the box changes
+  assert.deepEqual(errors, [], "something that isn't a callsign isn't asked about");
+  assert.match(await page.textContent("#bwhBody"), /Enter your callsign at the top of the page/);
 
   // In the sample data G4XYZ is the local station on every "hears your grid" path.
   await page.fill("#mycall", "g4xyz/p");
@@ -2906,6 +2909,62 @@ test("worked map: confirmed countries and squares, what's still to confirm, and 
   assert.deepEqual(await countries(), ["Germany 1 ✓"]);
   await page.click('[data-wk="show-need"]');
   assert.match(await page.textContent("#bwmBody"), /Every country you've worked on 20m is confirmed/);
+  assert.deepEqual(errors, []);
+});
+
+test("worked map: the country by band table, its filters, and the contacts behind a square", { skip }, async (t) => {
+  const { page, errors } = await openPage(t);
+  await page.waitForSelector("#bwmBody");
+  await page.evaluate(() => {
+    const q = (id, call, band, mode, more) => ({ id, call, date: "20261201", time: "1200", kHz: 14074, band, mode, rstS: "", rstR: "", grid: "", name: "", qth: "", ref: "", note: "", ...more });
+    log.qsos = [q("1", "DL1ABC", "20m", "FT8", { lotwS: "20261202", lotwR: "20261204" }), q("2", "DL2ABC", "40m", "CW"), q("3", "DL3ABC", "40m", "SSB", { lotwS: "20261202" }),
+      q("4", "JA1ABC", "15m", "FT4"), q("5", "W1AW", "160m", "CW", { lotwR: "20261205" })];
+    saveLog(); renderLog(); BWRound2.renderWorked();
+  });
+  // Closed to start with
+  assert.equal(await page.locator("#bwmTable").count(), 0);
+  await page.click('[data-wk="table"]');
+  assert.equal(await page.getAttribute('[data-wk="table"]', "aria-expanded"), "true");
+  const rows = () => page.$$eval("#bwmTable tbody tr", (r) => r.map((x) => [...x.children].map((c) => c.textContent)));
+  assert.deepEqual(await page.$$eval("#bwmTable thead th", (h) => h.map((x) => x.textContent)), ["Country", "160m", "40m", "20m", "15m"]);
+  assert.deepEqual(await rows(), [["Germany", "", "2", "1 ✓", ""], ["Japan", "", "", "", "1"], ["United States", "1 ✓", "", "", ""]]);
+  assert.deepEqual(await page.$$eval("#bwmTable tfoot tr", (r) => r.map((x) => [...x.children].map((c) => c.textContent))),
+    [["Countries worked", "1", "1", "1", "1"], ["Countries confirmed", "1", "0", "1", "0"]]);
+
+  // A square opens its own contacts, and the keyboard stays on it
+  await page.click('[data-wk="cell-Germany-40m"]');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.wk), "cell-Germany-40m");
+  assert.equal(await page.getAttribute('[data-wk="cell-Germany-40m"]', "aria-label"), "Germany on 40m, 2 contacts, not confirmed yet");
+  const detail = await page.textContent("#bwmCell");
+  assert.match(detail, /Germany on 40m: 2 contacts, none confirmed yet/);
+  assert.match(detail, /DL3ABC .*: sent to LoTW, waiting for them/);
+  assert.doesNotMatch(detail, /DL1ABC/);
+
+  // Germany is confirmed on 20m but still wanted on 40m, so it stays in the list
+  await page.click('[data-wk="show-need"]');
+  assert.deepEqual((await rows()).map((r) => r[0]), ["Germany", "Japan"]);
+  await page.click('[data-wk="band-20m"]');
+  assert.equal(await page.locator("#bwmTable").count(), 0);
+  assert.equal(await page.locator("#bwmCell").count(), 0);
+
+  // On a phone every band is there, and the page itself doesn't get wider
+  await page.click('[data-wk="show-all"]');
+  await page.click('[data-wk="band-all"]');
+  await page.setViewportSize({ width: 360, height: 740 });
+  assert.ok(await page.locator("#bwmTable thead th").nth(1).isVisible());
+  assert.ok(await page.locator("#bwmTable tbody tr").nth(2).locator("button").isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+
+  // A long table keeps its place when a square is pressed
+  await page.evaluate(() => {
+    const calls = ["G4A", "F5A", "I1A", "EA1A", "CT1A", "PA1A", "ON1A", "OZ1A", "SM1A", "LA1A", "OH1A", "TF1A", "HB9A", "OE1A", "SP1A", "OK1A", "OM1A", "HA1A", "LZ1A", "S51A", "9A1A", "SV1A"];
+    log.qsos = calls.map((call, i) => ({ id: `n${i}`, call, date: "20261201", time: "1200", band: "20m", mode: "CW" })); saveLog(); BWRound2.renderWorked();
+    document.getElementById("bwmTable").parentElement.scrollTop = 200;
+  });
+  await page.evaluate(() => document.querySelector('[data-wk="cell-Iceland-20m"]').click());
+  assert.ok(await page.evaluate(() => document.getElementById("bwmTable").parentElement.scrollTop > 100));
+  await page.click('[data-wk="table"]');
+  assert.equal(await page.locator("#bwmTable").count(), 0);
   assert.deepEqual(errors, []);
 });
 

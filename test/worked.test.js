@@ -75,3 +75,41 @@ test("the signature changes on a confirmation or an edit, not otherwise", () => 
   const c = log(); c[5].grid = "FN31";
   assert.notStrictEqual(W.signature(a), W.signature(c));
 });
+
+const cells = (t) => t.rows.map((r) => [r.name, ...t.bands.map((b) => (r.cells[b] ? `${r.cells[b].qsos.length}/${r.cells[b].confirmed}` : ""))]);
+
+test("table: a row for each country, a square for each band, Other last", () => {
+  const t = W.table(log(), "all", "all");
+  assert.deepStrictEqual(t.bands, ["40m", "20m", "15m", "70cm"]);
+  assert.deepStrictEqual(cells(t), [
+    ["Germany", "1/0", "1/1", "", ""],
+    ["Japan", "", "1/1", "1/0", ""],
+    ["United States", "", "1/0", "", ""],
+    ["Other", "", "", "", "1/1"],
+  ]);
+});
+
+test("table: still to confirm finds a country confirmed on one band but not another", () => {
+  assert.deepStrictEqual(W.table(log(), "all", "need").rows.map((r) => r.name), ["Germany", "Japan", "United States"]);
+  assert.deepStrictEqual(W.table(log(), "all", "ok").rows.map((r) => r.name), ["Germany", "Japan", "Other"]);
+});
+
+test("table: a picked band chooses the rows by that band, and keeps every column", () => {
+  const t = W.table(log(), "20M", "need");
+  assert.deepStrictEqual(t.rows.map((r) => r.name), ["United States"]);
+  assert.strictEqual(t.bands.length, 4);
+  assert.deepStrictEqual(W.table(log(), "40m", "all").rows.map((r) => r.name), ["Germany"]);
+});
+
+test("table: totals count known countries on each band, whatever is shown", () => {
+  for (const show of ["all", "ok", "need"]) {
+    const t = W.table(log(), "all", show);
+    assert.deepStrictEqual(t.totals, { "40m": { worked: 1, confirmed: 0 }, "20m": { worked: 3, confirmed: 2 }, "15m": { worked: 1, confirmed: 0 }, "70cm": { worked: 0, confirmed: 0 } });
+    assert.deepStrictEqual([t.slots, t.slotsOk], [5, 2]);
+  }
+});
+
+test("table: a contact with no band is left out, and an empty log gives an empty table", () => {
+  assert.deepStrictEqual(W.table([{ call: "DL1ABC", band: "" }, { call: "JA1ABC" }], "all", "all"), { bands: [], rows: [], totals: {}, slots: 0, slotsOk: 0 });
+  assert.deepStrictEqual(W.table([], "all", "all").rows, []);
+});
