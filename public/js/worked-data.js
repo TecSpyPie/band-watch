@@ -119,10 +119,40 @@
     return entries;
   }
 
+  /**
+   * The country-by-band table. Every band in the log is a column; each row is { name, cells }, where cells[band] is
+   * { qsos, confirmed } or missing when that country hasn't been worked there. Rows are A to Z with "Other" last.
+   * "ok" keeps the countries with a confirmed band, "need" those with a band still to confirm (so a country
+   * confirmed on 20m but not on 40m is in both). A picked band looks at that band only, but keeps every column.
+   * totals and slots (a country on a band) cover the whole log, whatever is shown, and leave out "Other".
+   */
+  function table(qsos, band, show) {
+    const cols = bands(qsos), rows = new Map();
+    for (const q of qsos) {
+      const b = bandKey(q.band); if (!b) continue;
+      const name = countryOf(q.call);
+      const row = rows.get(name) || { name, cells: {} };
+      const cell = row.cells[b] || (row.cells[b] = { qsos: [], confirmed: 0 });
+      cell.qsos.push(q);
+      if (q.lotwR) cell.confirmed++;
+      rows.set(name, row);
+    }
+    const all = [...rows.values()].sort((a, b) => (a.name === OTHER) - (b.name === OTHER) || a.name.localeCompare(b.name));
+    const totals = {};
+    let slots = 0, slotsOk = 0;
+    for (const b of cols) {
+      const on = all.filter((r) => r.name !== OTHER && r.cells[b]).map((r) => r.cells[b]);
+      totals[b] = { worked: on.length, confirmed: pick(on, "ok").length };
+      slots += totals[b].worked; slotsOk += totals[b].confirmed;
+    }
+    const look = !band || band === "all" ? cols : [bandKey(band)];
+    return { bands: cols, rows: all.filter((r) => pick(look.map((b) => r.cells[b]).filter(Boolean), show).length), totals, slots, slotsOk };
+  }
+
   /** Changes whenever something the map shows changes (a contact, its band or square, or a confirmation). */
   function signature(qsos) {
     return qsos.map((q) => `${q.call}|${q.band}|${q.grid || ""}|${q.date}|${q.mode}|${q.lotwS ? 1 : 0}${q.lotwR ? 1 : 0}`).join(";");
   }
 
-  return { OTHER, countryOf, bands, summary, pick, signature };
+  return { OTHER, countryOf, bands, summary, pick, table, signature };
 });

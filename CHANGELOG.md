@@ -1,6 +1,14 @@
 # What's new
 
 ## Next (not released)
+- **Worked map: a country by band table.** Press **Country by band table** under the Worked map to see every country
+  you've worked down the side and your bands along the top. Each square says how many contacts you've had there, with a
+  ✓ when LoTW has confirmed one; an empty square is a band you haven't worked them on yet. Press a square to list its
+  contacts and what each is waiting for. With **Still to confirm** it keeps a country while any of its bands still
+  needs confirming (the country list only shows those with nothing confirmed), and the bottom rows count the countries worked and confirmed on each
+  band. On a phone it slides sideways and the country names stay put. Browser only; no server change.
+- **"Who's hearing me" waits for a real callsign.** Typing something that isn't a callsign in the box at the top no
+  longer makes HamShack ask the server about it; the panel just asks for your callsign.
 - **Worked map: what's confirmed, and what's still to confirm.** The Worked map now shows how many of your contacts,
   countries and grid squares LoTW has confirmed. Confirmed squares have their own colour and confirmed countries a ✓.
   Pick **Still to confirm** to see only the countries you've worked but not had confirmed, on all bands or just one.
