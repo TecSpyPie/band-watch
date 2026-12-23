@@ -1,6 +1,13 @@
 # What's new
 
 ## Next (not released)
+- **DX cluster: New country and New band marks.** Each DX spot now says **New country** when you haven't logged
+  anyone in that station's country, or **New band** when you have, but not on the band they're on. Rest on the mark
+  to see which country. Tick **Only new for me** to hide the rest (it works with the band, mode and continent
+  filters, and HamShack remembers it). Log the station and its mark goes straight away. It uses the same countries as
+  the Worked map, so it's a guide, not an official DXCC count. Browser only; no server change.
+- **Australia's islands count on their own.** Christmas Island (VK9X), Cocos (Keeling) (VK9C), Lord Howe (VK9L),
+  Willis (VK9W) and Mellish Reef (VK9M) are no longer counted as Australia on the Worked map.
 - **Worked map: a country by band table.** Press **Country by band table** under the Worked map to see every country
   you've worked down the side and your bands along the top. Each square says how many contacts you've had there, with a
   ✓ when LoTW has confirmed one; an empty square is a band you haven't worked them on yet. Press a square to list its

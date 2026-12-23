@@ -113,3 +113,30 @@ test("table: a contact with no band is left out, and an empty log gives an empty
   assert.deepStrictEqual(W.table([{ call: "DL1ABC", band: "" }, { call: "JA1ABC" }], "all", "all"), { bands: [], rows: [], totals: {}, slots: 0, slotsOk: 0 });
   assert.deepStrictEqual(W.table([], "all", "all").rows, []);
 });
+
+test("need: a spotted station is a new country, a country on a new band, or neither", () => {
+  const log = [
+    { call: "A71EM", band: "10m" }, { call: "a71xx", band: "15M" }, { call: "W1AW", band: "20m" },
+    { call: "VK2ABC", band: "40m" }, { call: "XZ9ZZZ", band: "20m" }, // XZ: a prefix HamShack doesn't know
+  ];
+  const have = W.haveIndex(log);
+  assert.deepEqual(W.need(have, "JA1XYZ", "20m"), { kind: "country", country: "Japan" });
+  assert.deepEqual(W.need(have, "A71AB", "20m"), { kind: "band", country: "Qatar" });
+  assert.deepEqual(W.need(have, "A71AB", "15m"), { kind: "", country: "Qatar" }, "bands are matched whatever their case");
+  assert.equal(W.need(have, "K1ABC", "20m").kind, "", "another US station on a band already worked");
+  assert.equal(W.need(have, "K1ABC", "").kind, "", "no band: only a new country can be told");
+  assert.equal(W.need(have, "K1ABC/MM", "20m").kind, "", "at sea counts for no country, so it's never marked");
+  assert.equal(W.need(have, "XZ1A", "20m").kind, "", "an unknown prefix is never marked, even though Other is in the log");
+  assert.equal(W.need(W.haveIndex([]), "JA1XYZ", "20m").kind, "", "an empty log marks nothing (everything would be new)");
+  assert.equal(W.need(null, "JA1XYZ", "20m").kind, "");
+});
+
+test("need: Australia's islands count on their own (as on the DX cluster)", () => {
+  assert.equal(W.countryOf("VK9XX"), "Christmas I.");
+  assert.equal(W.countryOf("VK9CZ"), "Cocos (Keeling) Is.");
+  assert.equal(W.countryOf("VK9LA"), "Lord Howe I.");
+  assert.equal(W.countryOf("VK9NT"), "Norfolk I.");
+  assert.equal(W.countryOf("VK2ABC"), "Australia");
+  const have = W.haveIndex([{ call: "VK2ABC", band: "20m" }]);
+  assert.equal(W.need(have, "VK9XX", "20m").kind, "country", "Christmas Island is new even with Australia worked");
+});

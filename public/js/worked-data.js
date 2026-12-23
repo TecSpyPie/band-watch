@@ -1,6 +1,7 @@
 /* HamShack by M0GLP & M3VRV: the sums behind the Worked map. Which country a callsign is in (from its prefix), and
  * which countries and grid squares in the log are worked or confirmed. A contact is confirmed when it has
- * lotwR, the mark the upload helper puts on it from a LoTW report (see upload-data.js).
+ * lotwR, the mark the upload helper puts on it from a LoTW report (see upload-data.js). need() tells the DX cluster
+ * panel whether a spotted station would be a new country, or a country on a new band.
  * Works in the browser and in Node (tests). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -34,7 +35,8 @@
     [/^XV|^3W/, "Vietnam"], [/^9M2|^9M4/, "West Malaysia"], [/^9M6|^9M8/, "East Malaysia"], [/^9V/, "Singapore"],
     [/^Y[B-H]/, "Indonesia"], [/^D[U-Z]|^4[D-I]/, "Philippines"], [/^BV/, "Taiwan"], [/^VR/, "Hong Kong"], [/^XX9/, "Macao"],
     [/^B/, "China"], [/^H[LM]|^D[S-T]|^6[K-N]/, "South Korea"], [/^J[A-S]|^7[J-N]|^8[J-N]/, "Japan"],
-    [/^VK9N/, "Norfolk I."], [/^VK|^AX/, "Australia"], [/^ZL|^ZM/, "New Zealand"], [/^FK/, "New Caledonia"], [/^FO/, "French Polynesia"],
+    [/^VK9N/, "Norfolk I."], [/^VK9X/, "Christmas I."], [/^VK9C/, "Cocos (Keeling) Is."], [/^VK9L/, "Lord Howe I."],
+    [/^VK9W/, "Willis I."], [/^VK9M/, "Mellish Reef"], [/^VK|^AX/, "Australia"], [/^ZL|^ZM/, "New Zealand"], [/^FK/, "New Caledonia"], [/^FO/, "French Polynesia"],
     [/^KH6|^NH6|^WH6|^AH6/, "Hawaii"], [/^KL7|^NL7|^WL7|^AL7/, "Alaska"], [/^KP4|^NP4|^WP4|^KP3|^NP3/, "Puerto Rico"], [/^KH2/, "Guam"],
     [/^(K|W|N|A[A-L])/, "United States"], [/^V[A-G]|^VO|^VY|^C[F-K]|^CY|^CZ|^X[J-O]/, "Canada"], [/^X[A-I]|^4[A-C]|^6[D-J]/, "Mexico"],
     [/^TI|^TE/, "Costa Rica"], [/^TG|^TD/, "Guatemala"], [/^HP|^H[O-P]|^3E|^3F/, "Panama"], [/^YN|^H6|^H7/, "Nicaragua"],
@@ -149,10 +151,37 @@
     return { bands: cols, rows: all.filter((r) => pick(look.map((b) => r.cells[b]).filter(Boolean), show).length), totals, slots, slotsOk };
   }
 
+  /** What the log has, for need(): country -> Set of bands (in the log's own words, like "20m"). */
+  function haveIndex(qsos) {
+    const have = new Map();
+    for (const q of qsos || []) {
+      const name = countryOf(q.call);
+      if (!have.has(name)) have.set(name, new Set());
+      const b = bandKey(q.band);
+      if (b) have.get(name).add(b);
+    }
+    return have;
+  }
+
+  /**
+   * Would a contact with this callsign on this band be new for the log? { kind, country }, where kind is
+   * "country" (never worked that country), "band" (worked, but not on this band) or "" (not new, or HamShack can't
+   * tell: an unknown prefix, no band, or an empty log, where everything would be new). have is haveIndex(qsos).
+   */
+  function need(have, call, band) {
+    const country = countryOf(call);
+    if (!have || !have.size || country === OTHER) return { kind: "", country };
+    const bands = have.get(country);
+    if (!bands) return { kind: "country", country };
+    const b = bandKey(band);
+    if (b && !bands.has(b)) return { kind: "band", country };
+    return { kind: "", country };
+  }
+
   /** Changes whenever something the map shows changes (a contact, its band or square, or a confirmation). */
   function signature(qsos) {
     return qsos.map((q) => `${q.call}|${q.band}|${q.grid || ""}|${q.date}|${q.mode}|${q.lotwS ? 1 : 0}${q.lotwR ? 1 : 0}`).join(";");
   }
 
-  return { OTHER, countryOf, bands, summary, pick, table, signature };
+  return { OTHER, countryOf, bands, summary, pick, table, haveIndex, need, signature };
 });

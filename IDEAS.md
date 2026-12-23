@@ -5,6 +5,18 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **23 Dec 2026: DX cluster, New country and New band marks.** Second in "Next in line" (no small fix stood out
+  this time, so this one went first). Why: a DX cluster list is long, and the question that matters is "would this
+  one be new for me?". Why this way: it uses the Worked map's own countries (`WorkedData.countryOf`), so the two
+  never disagree, and nothing new is stored or fetched (HamQTH's own country name isn't used because it wouldn't
+  match the Worked map's names). An unknown prefix, someone at sea (/MM), or an empty log marks nothing. The
+  logbook's countries are worked out once and kept until the log changes, as the band scope redraws often (and its
+  flags follow **Only new for me** too). While testing, VK9XX (Christmas Island) turned out to count as Australia,
+  so the VK9 islands now have their own names. Files: `WorkedData.haveIndex` and `need` in
+  `public/js/worked-data.js` (tested in `test/worked.test.js`), the marks and the **Only new for me** box in
+  `public/js/dxc.js` (saved in `bw-dxc` as `newOnly`), `dxcLogChanged` called from `renderLog`, browser test "DX
+  cluster: New country and New band marks…". No server change. Ideas for later: "new mode" (CW / phone / data) as
+  well, and "confirmed?" (worked on the band but not confirmed on LoTW yet).
 - **19 Dec 2026: Worked map, the country by band table.** Next in "Next in line". Why: awards such as DXCC Challenge
   and 5-band DXCC count a country once on each band, and the country list couldn't show "confirmed on 20 m, still
   wanted on 40 m". Why this way: it sits under the Worked map behind a button (it can be big), uses the same marks
@@ -147,5 +159,5 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 ## Next in line
 
 1. More small fixes and polish found while reading the code.
-2. DX cluster: mark spots that would be a new country, or a new band for a country (using `WorkedData.table`).
-3. Band outlook: the long path, and the path to a DX cluster spot with one click.
+2. Band outlook: the long path, and the path to a DX cluster spot with one click.
+3. DX cluster: a "new mode" mark, and "not confirmed yet" for a country worked on that band.

@@ -2676,7 +2676,7 @@ test("DX cluster: HamQTH spots listed once each, filtered, click to tune and log
   await page.selectOption("#dxCont", "OC");
   await page.selectOption("#dxMode", "ssb");
   assert.deepEqual(await page.$$eval("#dxList .dxcall a, #dxList .dxcall", (els) => [...new Set(els.map((e) => e.textContent.trim()))]), ["VK9XX"]);
-  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("bw-dxc"))), { band: "all", mode: "ssb", cont: "OC", onScope: true });
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("bw-dxc"))), { band: "all", mode: "ssb", cont: "OC", onScope: true, newOnly: false });
 
   // Tune: phone on 20 m is upper sideband; data in USB; CW in CW
   await page.click("#dxList .dxtune");
@@ -2691,6 +2691,51 @@ test("DX cluster: HamQTH spots listed once each, filtered, click to tune and log
   assert.equal(await page.inputValue("#lgCall"), "ZL2DX");
   assert.equal(await page.inputValue("#lgMode"), "FT4");
   assert.equal(await page.inputValue("#lgKHz"), "7074");
+  assert.deepEqual(errors, []);
+});
+
+test("DX cluster: New country and New band marks from the logbook, and Only new for me", { skip }, async (t) => {
+  const { page, errors } = await openPage(t);
+  await page.waitForFunction(() => document.querySelectorAll("#dxList .dxrow").length === 3);
+  // An empty logbook marks nothing (everything would be new), and says why when only new ones are asked for
+  assert.equal(await page.locator("#dxList .dxnew").count(), 0);
+  await page.check("#dxNew");
+  assert.match(await page.textContent("#dxList"), /Your logbook is empty/);
+  await page.uncheck("#dxNew");
+
+  // Qatar worked on 15 m (so 10 m is a new band), New Zealand worked on 40 m (not new), Australia on 20 m
+  // (Christmas Island, VK9X, still counts as a new country)
+  await page.evaluate(() => {
+    const q = (id, call, kHz, band) => ({ id, call, date: "20261201", time: "1200", kHz, band, mode: "SSB", rstS: "59", rstR: "59", grid: "", name: "", qth: "", ref: "", note: "" });
+    log.qsos = [q("a", "A71BX", 21200, "15m"), q("b", "ZL1AA", 7074, "40m"), q("c", "VK2ABC", 14200, "20m")];
+    saveLog(); renderLog();
+  });
+  const marks = await page.$$eval("#dxList .dxrow", (els) => els.map((e) => {
+    const m = e.querySelector(".dxnew");
+    return `${e.querySelector(".dxcall a, .dxcall").textContent.trim().split(/\s/)[0]} ${m ? `${m.textContent}: ${m.title}` : "-"}`;
+  }));
+  assert.deepEqual(marks, [
+    "A71EM New band: You've worked Qatar, but not on 10 m",
+    "VK9XX New country: You haven't worked Christmas I. yet",
+    "ZL2DX -",
+  ]);
+
+  // Only new for me: remembered, and works with the other filters
+  await page.check("#dxNew");
+  assert.deepEqual(await page.$$eval("#dxList .dxrow .dxtune", (els) => els.map((e) => e.textContent.trim())), ["28,003.6 kHz CW", "14,195 kHz Phone"]);
+  assert.match(await page.textContent("#dxNote"), /^2 of 3 spots/);
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("bw-dxc"))).newOnly, true);
+  await page.selectOption("#dxCont", "OC");
+  assert.deepEqual(await page.$$eval("#dxList .dxrow .dxtune", (els) => els.map((e) => e.textContent.trim())), ["14,195 kHz Phone"]);
+
+  // Logging the new country takes its mark away straight away
+  await page.evaluate(() => {
+    log.qsos.push({ id: "d", call: "VK9XX", date: "20261223", time: "0200", kHz: 14195, band: "20m", mode: "SSB", rstS: "59", rstR: "59", grid: "", name: "", qth: "", ref: "", note: "" });
+    saveLog(); renderLog();
+  });
+  assert.match(await page.textContent("#dxList"), /Nothing new for you with these filters/);
+  await page.uncheck("#dxNew");
+  assert.equal(await page.locator('#dxList .dxrow:has-text("VK9XX") .dxnew').count(), 0);
   assert.deepEqual(errors, []);
 });
 
