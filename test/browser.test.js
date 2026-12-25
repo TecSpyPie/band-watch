@@ -2707,7 +2707,7 @@ test("DX cluster: New country and New band marks from the logbook, and Only new 
   // (Christmas Island, VK9X, still counts as a new country)
   await page.evaluate(() => {
     const q = (id, call, kHz, band) => ({ id, call, date: "20261201", time: "1200", kHz, band, mode: "SSB", rstS: "59", rstR: "59", grid: "", name: "", qth: "", ref: "", note: "" });
-    log.qsos = [q("a", "A71BX", 21200, "15m"), q("b", "ZL1AA", 7074, "40m"), q("c", "VK2ABC", 14200, "20m")];
+    log.qsos = [q("a", "A71BX", 21200, "15m"), { ...q("b", "ZL1AA", 7074, "40m"), mode: "FT4" }, q("c", "VK2ABC", 14200, "20m")];
     saveLog(); renderLog();
   });
   const marks = await page.$$eval("#dxList .dxrow", (els) => els.map((e) => {
@@ -2736,6 +2736,25 @@ test("DX cluster: New country and New band marks from the logbook, and Only new 
   assert.match(await page.textContent("#dxList"), /Nothing new for you with these filters/);
   await page.uncheck("#dxNew");
   assert.equal(await page.locator('#dxList .dxrow:has-text("VK9XX") .dxnew').count(), 0);
+
+  // New mode: New Zealand worked only in phone, and ZL2DX is on data. Not confirmed: Qatar worked on 10 m, and
+  // a LoTW confirmation elsewhere in the log (so this person uses LoTW), but none for Qatar on 10 m.
+  await page.evaluate(() => {
+    log.qsos[1].mode = "SSB";
+    log.qsos[0].lotwR = "20261202";
+    log.qsos.push({ ...log.qsos[0], id: "e", call: "A71BB", kHz: 28010, band: "10m", mode: "CW", lotwR: undefined });
+    saveLog(); renderLog();
+  });
+  await page.selectOption("#dxCont", "all");
+  const marks2 = await page.$$eval("#dxList .dxrow .dxnew", (els) => els.map((m) => `${m.textContent}: ${m.title}`));
+  assert.deepEqual(marks2, [
+    "Not confirmed: You've worked Qatar on 10 m, but LoTW hasn't confirmed any of those contacts yet",
+    "Not confirmed: You've worked Christmas I. on 20 m, but LoTW hasn't confirmed any of those contacts yet",
+    "New mode: You've worked New Zealand, but never in a data mode (FT8, RTTY and so on)",
+  ]);
+  await page.check("#dxNew");
+  assert.deepEqual(await page.$$eval("#dxList .dxrow .dxtune", (els) => els.map((e) => e.textContent.trim())), ["7,074 kHz Data"],
+    "Only new for me keeps the new mode, not the one still to confirm");
   assert.deepEqual(errors, []);
 });
 

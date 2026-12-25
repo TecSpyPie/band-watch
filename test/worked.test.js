@@ -131,6 +131,39 @@ test("need: a spotted station is a new country, a country on a new band, or neit
   assert.equal(W.need(null, "JA1XYZ", "20m").kind, "");
 });
 
+test("modeGroup: the log's and the DX cluster's mode words as CW, Phone or Data", () => {
+  assert.equal(W.modeGroup("CW"), "CW");
+  for (const m of ["SSB", "usb", "LSB", "AM", "FM", "DIGITALVOICE"]) assert.equal(W.modeGroup(m), "Phone", m);
+  for (const m of ["FT8", "FT4", "RTTY", "PSK31", "JS8", "SSTV", "WSPR", "DIGI"]) assert.equal(W.modeGroup(m), "Data", m);
+  assert.equal(W.modeGroup(""), "");
+  assert.equal(W.modeGroup(undefined), "");
+});
+
+test("need: a new mode for a country, and a band still to confirm", () => {
+  const log = [
+    { call: "DL1ABC", band: "20m", mode: "SSB", lotwR: "20261201" }, { call: "DL2XYZ", band: "40m", mode: "FT8" },
+    { call: "JA1ABC", band: "20m", mode: "CW" },
+  ];
+  const have = W.haveIndex(log);
+  assert.equal(have.anyOk, true);
+  assert.deepEqual(W.need(have, "DK0AA", "20m", "CW"), { kind: "mode", country: "Germany", mode: "CW" }, "Germany never worked in CW");
+  assert.equal(W.need(have, "DK0AA", "20m", "SSB").kind, "", "Germany on 20 m in phone: worked and confirmed");
+  assert.equal(W.need(have, "DK0AA", "20m", "DIGI").kind, "", "data counts on any band");
+  assert.equal(W.need(have, "DK0AA", "20m", "").kind, "", "an unknown mode is never a new mode");
+  assert.deepEqual(W.need(have, "DK0AA", "40m", "DIGI"), { kind: "confirm", country: "Germany" }, "worked on 40 m, nothing confirmed there");
+  assert.equal(W.need(have, "JA2ZZ", "20m", "SSB").kind, "mode", "a new mode comes before a band to confirm");
+  assert.equal(W.need(have, "JA2ZZ", "20m", "CW").kind, "confirm");
+  assert.equal(W.need(have, "JA2ZZ", "15m", "SSB").kind, "band", "a new band comes before a new mode");
+  assert.equal(W.need(have, "DK0AA", "", "DIGI").kind, "", "no band: nothing to confirm");
+
+  // Someone who doesn't use LoTW never sees "Not confirmed"
+  const noLotw = W.haveIndex(log.map(({ lotwR, ...q }) => q));
+  assert.equal(noLotw.anyOk, false);
+  assert.equal(W.need(noLotw, "DK0AA", "40m", "DIGI").kind, "");
+  // A log with no modes at all (an old import) never marks a new mode
+  assert.equal(W.need(W.haveIndex([{ call: "DL1ABC", band: "20m" }]), "DK0AA", "20m", "CW").kind, "");
+});
+
 test("need: Australia's islands count on their own (as on the DX cluster)", () => {
   assert.equal(W.countryOf("VK9XX"), "Christmas I.");
   assert.equal(W.countryOf("VK9CZ"), "Cocos (Keeling) Is.");

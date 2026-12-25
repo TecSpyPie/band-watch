@@ -22,12 +22,13 @@ function saveDxc() {
 }
 
 const dxcKey = (s) => `${s.call}|${Math.round(s.kHz)}`;
-/** Would this spot be a new country, or a country on a new band, for your logbook? Uses the Worked map's countries
+/** Would this spot be a new country, a country on a new band or in a new mode, or one LoTW hasn't confirmed on this
+ * band yet, for your logbook? Uses the Worked map's countries
  * (WorkedData), so the two always agree. have is WorkedData.haveIndex(the log), made once for a whole list. */
 function dxcNeed(s, have) {
   if (typeof WorkedData === "undefined" || typeof log === "undefined") return { kind: "", country: "" };
   const b = bandForKHz(s.kHz);
-  return WorkedData.need(have, s.call, b ? `${b}m` : "");
+  return WorkedData.need(have, s.call, b ? `${b}m` : "", s.mode);
 }
 // Made once and kept until the logbook changes (renderLog calls dxcLogChanged), as the band scope redraws often.
 let dxcHaveCache = null;
@@ -42,13 +43,18 @@ function dxcLogChanged() {
 }
 function dxcShown(have = dxcHave()) {
   const list = DxcData.shown(dxc.spots, { band: dxc.band, mode: dxc.mode, cont: dxc.cont, bandOf: bandForKHz });
-  return dxc.newOnly ? list.filter((s) => dxcNeed(s, have).kind) : list;
+  return dxc.newOnly ? list.filter((s) => dxcIsNew(dxcNeed(s, have))) : list;
 }
-/** The "New country" / "New band" mark after a callsign. */
+/** "Only new for me" keeps new countries, bands and modes; "Not confirmed" is a reminder, not something new. */
+const dxcIsNew = (n) => n.kind === "country" || n.kind === "band" || n.kind === "mode";
+const dxcModeName = { CW: "CW", Phone: "phone (SSB, AM or FM)", Data: "a data mode (FT8, RTTY and so on)" };
+/** The "New country" / "New band" / "New mode" / "Not confirmed" mark after a callsign. */
 function dxcNeedTag(n, kHz) {
   const b = bandForKHz(kHz);
   if (n.kind === "country") return ` <span class="dxnew country" title="You haven't worked ${esc(n.country)} yet">New country</span>`;
   if (n.kind === "band") return ` <span class="dxnew band" title="You've worked ${esc(n.country)}, but not on ${esc(b ? bandName(b) : "this band")}">New band</span>`;
+  if (n.kind === "mode") return ` <span class="dxnew mode" title="You've worked ${esc(n.country)}, but never in ${esc(dxcModeName[n.mode] || n.mode)}">New mode</span>`;
+  if (n.kind === "confirm") return ` <span class="dxnew confirm" title="You've worked ${esc(n.country)} on ${esc(b ? bandName(b) : "this band")}, but LoTW hasn't confirmed any of those contacts yet">Not confirmed</span>`;
   return "";
 }
 const dxcModeWord = (m) => ({ CW: "CW", SSB: "Phone", DIGI: "Data" }[m] || "");

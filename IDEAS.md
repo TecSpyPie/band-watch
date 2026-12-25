@@ -5,6 +5,18 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 
 ## Done
 
+- **25 Dec 2026: DX cluster, New mode and Not confirmed marks.** Third in "Next in line". The second (the path to
+  a DX spot with one click) was looked at first, but HamQTH's spots carry no locator in what HamShack keeps, and
+  HamQTH's developer page couldn't be read from the cloud tonight to check its `include=locations` option, so that
+  waits until it can be checked rather than guessed. Why this: after "New country" and "New band", the next
+  questions for awards are "have I got them in CW / phone / data?" and "is that band confirmed yet?". Why this way:
+  modes are grouped CW / Phone / Data as the DXCC mode awards count them (`WorkedData.modeGroup`), per country on
+  any band; "Not confirmed" only shows once the log holds at least one LoTW confirmation, so people who don't use
+  LoTW aren't nagged on every spot, and **Only new for me** leaves it out (it isn't new). Order when more than one
+  fits: New country, New band, New mode, Not confirmed. Nothing new stored or fetched. Files: `haveIndex` (now also
+  `modes`, `ok`, `anyOk`), `need` (takes the mode) and `modeGroup` in `public/js/worked-data.js` (tested in
+  `test/worked.test.js`), the marks in `public/js/dxc.js`, two colours in `style.css`, browser test "DX cluster: New
+  country and New band marks…" extended. No server change. Ideas for later: a separate "Only not confirmed" box.
 - **23 Dec 2026: DX cluster, New country and New band marks.** Second in "Next in line" (no small fix stood out
   this time, so this one went first). Why: a DX cluster list is long, and the question that matters is "would this
   one be new for me?". Why this way: it uses the Worked map's own countries (`WorkedData.countryOf`), so the two
@@ -159,5 +171,6 @@ Each night (every other night) one idea is built on the `ideas` branch. Nothing 
 ## Next in line
 
 1. More small fixes and polish found while reading the code.
-2. Band outlook: the long path, and the path to a DX cluster spot with one click.
-3. DX cluster: a "new mode" mark, and "not confirmed yet" for a country worked on that band.
+2. Band outlook: the long path, and the path to a DX cluster spot with one click (first check HamQTH's
+   developer page for the spots' `include=locations` option and its field names, then add the locator in both
+   servers).

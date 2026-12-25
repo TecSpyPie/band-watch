@@ -366,6 +366,8 @@ dialog label.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;ma
 .dxnew{display:inline-block;font:600 .6875rem Barlow,sans-serif;letter-spacing:.03em;border-radius:999px;padding:1px 7px;color:#fff;vertical-align:1px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.25)}
 .dxnew.country{background:linear-gradient(#e0533d,#b8321f)}
 .dxnew.band{background:linear-gradient(#d98c1f,#a86410)}
+.dxnew.mode{background:linear-gradient(#8a5cd6,#6338a8)}
+.dxnew.confirm{background:linear-gradient(#3f8fd0,#2366a3)}
 @media (max-width:600px){.dxrow{grid-template-columns:1fr auto}.dxrow .dxtune{justify-self:end}.dxrow .dxlog{justify-self:end}}
 /* Satellites */
 .satlist{list-style:none;margin:0;padding:0}

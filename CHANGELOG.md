@@ -1,6 +1,11 @@
 # What's new
 
 ## Next (not released)
+- **DX cluster: New mode and Not confirmed marks.** A spot now says **New mode** when you've worked that country,
+  but never in the spot's mode (CW, phone or data), which helps with the CW, Phone and Digital awards; **Only new for
+  me** keeps these too. Once you've loaded a LoTW report, a spot also says **Not confirmed** when you've worked that
+  country on that band but LoTW hasn't confirmed any of those contacts yet, so one more contact might do it (it isn't
+  new, so **Only new for me** leaves it out). Rest on a mark to see why. Browser only; no server change.
 - **DX cluster: New country and New band marks.** Each DX spot now says **New country** when you haven't logged
   anyone in that station's country, or **New band** when you have, but not on the band they're on. Rest on the mark
   to see which country. Tick **Only new for me** to hide the rest (it works with the band, mode and continent

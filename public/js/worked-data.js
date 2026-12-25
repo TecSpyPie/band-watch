@@ -1,7 +1,8 @@
 /* HamShack by M0GLP & M3VRV: the sums behind the Worked map. Which country a callsign is in (from its prefix), and
  * which countries and grid squares in the log are worked or confirmed. A contact is confirmed when it has
  * lotwR, the mark the upload helper puts on it from a LoTW report (see upload-data.js). need() tells the DX cluster
- * panel whether a spotted station would be a new country, or a country on a new band.
+ * panel whether a spotted station would be a new country, a country on a new band or in a new mode, or one still
+ * to confirm on that band.
  * Works in the browser and in Node (tests). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -151,30 +152,61 @@
     return { bands: cols, rows: all.filter((r) => pick(look.map((b) => r.cells[b]).filter(Boolean), show).length), totals, slots, slotsOk };
   }
 
-  /** What the log has, for need(): country -> Set of bands (in the log's own words, like "20m"). */
+  /** CW, Phone or Data, as the DXCC mode awards count them: the log's own mode words (SSB, FT8, RTTY…) or a DX
+   * cluster spot's (CW, SSB, DIGI). "" when it can't be told. */
+  function modeGroup(m) {
+    const w = String(m || "").trim().toUpperCase();
+    if (!w) return "";
+    if (w === "CW") return "CW";
+    if (["SSB", "USB", "LSB", "AM", "FM", "PHONE", "DIGITALVOICE", "DV", "C4FM", "DSTAR", "DMR"].includes(w)) return "Phone";
+    return "Data";
+  }
+
+  /**
+   * What the log has, for need(): country -> Set of bands (in the log's own words, like "20m"). The Map also carries
+   * modes (country -> Set of "CW" / "Phone" / "Data"), ok (country -> Set of bands with a LoTW confirmation) and
+   * anyOk (true once any contact is confirmed, so "Not confirmed" marks only show for people who use LoTW).
+   */
   function haveIndex(qsos) {
     const have = new Map();
+    have.modes = new Map();
+    have.ok = new Map();
+    have.anyOk = false;
     for (const q of qsos || []) {
       const name = countryOf(q.call);
-      if (!have.has(name)) have.set(name, new Set());
+      if (!have.has(name)) { have.set(name, new Set()); have.modes.set(name, new Set()); have.ok.set(name, new Set()); }
       const b = bandKey(q.band);
       if (b) have.get(name).add(b);
+      const g = modeGroup(q.mode);
+      if (g) have.modes.get(name).add(g);
+      if (q.lotwR) {
+        have.anyOk = true;
+        if (b) have.ok.get(name).add(b);
+      }
     }
     return have;
   }
 
   /**
-   * Would a contact with this callsign on this band be new for the log? { kind, country }, where kind is
-   * "country" (never worked that country), "band" (worked, but not on this band) or "" (not new, or HamShack can't
-   * tell: an unknown prefix, no band, or an empty log, where everything would be new). have is haveIndex(qsos).
+   * Would a contact with this callsign on this band (and in this mode) be new for the log? { kind, country }, where
+   * kind is "country" (never worked that country), "band" (worked, but not on this band), "mode" (worked, but never
+   * in this mode: CW, Phone or Data), "confirm" (worked on this band, but LoTW hasn't confirmed any there yet; only
+   * once the log has a confirmation at all) or "" (nothing to say, or HamShack can't tell: an unknown prefix, no
+   * band, or an empty log, where everything would be new). have is haveIndex(qsos). "confirm" isn't "new": it's a
+   * reminder that another contact could get the confirmation.
    */
-  function need(have, call, band) {
+  function need(have, call, band, mode) {
     const country = countryOf(call);
     if (!have || !have.size || country === OTHER) return { kind: "", country };
     const bands = have.get(country);
     if (!bands) return { kind: "country", country };
     const b = bandKey(band);
     if (b && !bands.has(b)) return { kind: "band", country };
+    const g = modeGroup(mode);
+    const modes = have.modes && have.modes.get(country);
+    if (g && modes && modes.size && !modes.has(g)) return { kind: "mode", country, mode: g };
+    const ok = have.ok && have.ok.get(country);
+    if (b && have.anyOk && ok && !ok.has(b)) return { kind: "confirm", country };
     return { kind: "", country };
   }
 
@@ -183,5 +215,5 @@
     return qsos.map((q) => `${q.call}|${q.band}|${q.grid || ""}|${q.date}|${q.mode}|${q.lotwS ? 1 : 0}${q.lotwR ? 1 : 0}`).join(";");
   }
 
-  return { OTHER, countryOf, bands, summary, pick, table, haveIndex, need, signature };
+  return { OTHER, countryOf, bands, summary, pick, table, modeGroup, haveIndex, need, signature };
 });
